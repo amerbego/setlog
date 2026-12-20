@@ -14,6 +14,8 @@ export const routes = {
   template: '/templates/:id',
   history: '/history',
   settings: '/settings',
+  import: '/import',
+  restore: '/restore',
   dev: '/dev',
 } as const;
 

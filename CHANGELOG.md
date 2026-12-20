@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 · Fase 3: import en back-up (2026-12-20)
+
+- Plan bijgewerkt: synchronisatie via Supabase wordt fase 4 (CLAUDE.md §6a); Progressie, Analyse en PWA schuiven op.
+- IndexedDB versie 2: `sets.importHash` met index, `sessions.timeUnknown`.
+- CSV-import (Instellingen → Data importeren): plakken of bestand kiezen; `,`/`;` en `82,5`/`82.5`; voorbeeld met aantallen, problemen (lege kg/reps, onbekende datum, rare tijd, kg > 400, reps > 50, dubbele regels) en de eerste 10 regels; oefeningnamen koppelen (hoofdletter- en spatie-ongevoelig) en samenvoegen; één sessie per (datum, training), ontbrekende tijd 12:00 met markering; dubbel importeren voorkomen via een hash per regel; alles met `source: 'import'`.
+- Back-up: JSON met versie, `setlog-backup-JJJJ-MM-DD.json`, via de deelknop op iOS of als download; terugzetten met voorbeeld en samenvoegen of alles vervangen (extra bevestiging); alles wissen met dubbele bevestiging.
+- Home: rustige melding als er nog nooit of meer dan 14 dagen geen back-up is gemaakt; lege staat houdt rekening met geïmporteerde trainingen.
+- Tests: import, back-up en een acceptatietest op `import.csv` (alleen lokaal, het bestand staat niet in git).
+
 ## 0.2.0 · Fase 2: data en loggen (2026-12-20)
 
 - IndexedDB via `idb`: stores `exercises`, `templates`, `sessions`, `sets`, `meta`; versie 1 met migratielijst.

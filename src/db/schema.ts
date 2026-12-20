@@ -1,4 +1,4 @@
-import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type StoreNames } from 'idb';
 
 /* ── Types (zie CLAUDE.md §3) ─────────────────────────────── */
 
@@ -28,6 +28,8 @@ export type Session = {
   endedAt?: string;
   note?: string;
   source: 'app' | 'import';
+  /** Tijd onbekend bij import (12:00 ingevuld): de tijdstip-analyse slaat deze over. */
+  timeUnknown?: boolean;
 };
 
 export type SetEntry = {
@@ -40,6 +42,8 @@ export type SetEntry = {
   completedAt?: string;
   restAfterSec?: number;
   note?: string;
+  /** Hash van de importregel, om dubbel importeren te voorkomen. */
+  importHash?: string;
 };
 
 /** Toestand van de lopende training, zodat hij het sluiten van de app overleeft. */
@@ -70,7 +74,7 @@ export interface SetlogDB extends DBSchema {
   exercises: { key: string; value: Exercise; indexes: { byName: string } };
   templates: { key: string; value: Template };
   sessions: { key: string; value: Session; indexes: { byStartedAt: string } };
-  sets: { key: string; value: SetEntry; indexes: { bySession: string; byExercise: string } };
+  sets: { key: string; value: SetEntry; indexes: { bySession: string; byExercise: string; byImportHash: string } };
   meta: { key: string; value: MetaValue };
 }
 
@@ -78,15 +82,16 @@ export interface SetlogDB extends DBSchema {
 
 export const DB_NAME = 'setlog';
 /** Verhoog bij elke schemawijziging en voeg een migratie toe. */
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 type Db = IDBPDatabase<SetlogDB>;
+type UpgradeTx = IDBPTransaction<SetlogDB, StoreNames<SetlogDB>[], 'versionchange'>;
 
 /**
  * migrations[n] brengt de database van versie n naar n + 1.
  * Bestaande migraties nooit aanpassen, alleen nieuwe toevoegen.
  */
-const migrations: ((db: Db) => void)[] = [
+const migrations: ((db: Db, tx: UpgradeTx) => void)[] = [
   // 0 → 1: eerste schema
   (db) => {
     const exercises = db.createObjectStore('exercises', { keyPath: 'id' });
@@ -99,6 +104,10 @@ const migrations: ((db: Db) => void)[] = [
     sets.createIndex('byExercise', 'exerciseId');
     db.createObjectStore('meta', { keyPath: 'key' });
   },
+  // 1 → 2: hash per importregel (dubbel-detectie)
+  (_db, tx) => {
+    tx.objectStore('sets').createIndex('byImportHash', 'importHash');
+  },
 ];
 
 if (migrations.length !== DB_VERSION) {
@@ -110,8 +119,8 @@ let dbPromise: Promise<Db> | null = null;
 export function getDb(): Promise<Db> {
   if (!dbPromise) {
     dbPromise = openDB<SetlogDB>(DB_NAME, DB_VERSION, {
-      upgrade(db, oldVersion) {
-        for (let v = oldVersion; v < DB_VERSION; v++) migrations[v](db);
+      upgrade(db, oldVersion, _newVersion, tx) {
+        for (let v = oldVersion; v < DB_VERSION; v++) migrations[v](db, tx);
       },
     });
   }

@@ -317,3 +317,17 @@ button.list-row:active, a.list-row:active { background: var(--color-line); }
 /* ── ExercisePicker ────────────────────────────────────────── */
 .picker { display: flex; flex-direction: column; gap: var(--space-8); }
 .picker__title { margin-bottom: var(--space-3); }
+
+/* ── TextArea / FileButton ─────────────────────────────────── */
+.text-area {
+  width: 100%; min-height: var(--textarea-rows-height); resize: vertical;
+  padding: var(--space-3); border-radius: var(--radius-bar);
+  border: var(--line-width) solid var(--color-line-strong);
+  background: var(--color-input-bg);
+  font: var(--type-input-size) / var(--type-body-leading) var(--type-mono);
+  outline: none;
+}
+.text-area:focus { border-color: var(--color-text); }
+.text-area::placeholder { color: var(--color-text-muted); }
+.file-button { cursor: pointer; }
+.file-button:focus-within { outline: var(--dot-ring-width) solid var(--color-text); outline-offset: var(--space-1); }

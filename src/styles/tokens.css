@@ -227,6 +227,10 @@
   /* ListRow */
   --listrow-height: 60px;
 
+  /* TextArea */
+  --textarea-rows-height: 160px;
+  --type-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
   /* Sheet */
   --sheet-max-height: 85dvh;
   --radius-sheet: 28px;

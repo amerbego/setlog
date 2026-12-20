@@ -57,13 +57,15 @@ src/
     repo.ts             lezen/schrijven
     workout.ts          training starten, set loggen, timer, afronden
     persist.ts          navigator.storage.persist() bij eerste start
+    importer.ts         importplan wegschrijven (één transactie)
+    backup.ts           back-up maken/terugzetten, alles wissen
   hooks/                useLoad, useNow, useWakeLock
   logic/
     train.ts            pure rekenregels voor het loggen (rust, prefill, schema, weekvolume)
     e1rm.ts
     analytics.ts        rust-, tijdstip-, dag- en vermoeidheidsanalyse
-    import.ts           CSV -> sets
-    backup.ts           export/import JSON
+    import.ts           CSV -> regels -> importplan (pure functies)
+    backup.ts           back-upformaat, controle, samenvoegen, melding
   screens/
     Home.tsx
     Train.tsx           training loggen + rusttimer
@@ -73,6 +75,8 @@ src/
     Templates.tsx       vaste trainingen (push/pull/legs)
     History.tsx         eerdere trainingen
     Settings.tsx        back-up, import, demo-data
+    Import.tsx          CSV plakken/kiezen -> voorbeeld -> importeren
+    Restore.tsx         back-up kiezen -> samenvoegen of vervangen
   components/           PrimaryButton, TextButton, FilterTabs, PillNav, ValueRow,
                         SetRow, Stepper, WeekDots, DayDots, RestBars, Orb,
                         TimerRing, LineChart, MiniBars, Sparkline, TopBar,
@@ -111,6 +115,7 @@ type Session = {              // één training
   endedAt?: string;
   note?: string;
   source: 'app' | 'import';
+  timeUnknown?: boolean;      // import zonder tijd (12:00 ingevuld): tijdstip-analyse slaat deze over
 };
 
 type SetEntry = {
@@ -123,6 +128,7 @@ type SetEntry = {
   completedAt?: string;       // ISO, moment van opslaan
   restAfterSec?: number;      // rust NA deze set (gevuld zodra volgende set start, of handmatig)
   note?: string;
+  importHash?: string;        // hash van de CSV-regel (dubbel-detectie), index byImportHash (DB versie 2)
 };
 ```
 

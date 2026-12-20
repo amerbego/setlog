@@ -29,6 +29,15 @@ export const config = {
   /** Kilo-grenzen van de stepper. */
   maxKg: 500,
   maxReps: 100,
+  /** Import: waarden boven deze grenzen worden als vreemd gemeld. */
+  importMaxKg: 400,
+  importMaxReps: 50,
+  /** Import: tijd als die ontbreekt (sessie telt dan niet mee in de tijdstip-analyse). */
+  importDefaultTime: '12:00',
+  /** Aantal regels in het importvoorbeeld. */
+  importPreviewRows: 10,
+  /** Melding op Home als de laatste back-up ouder is dan dit aantal dagen. */
+  backupReminderDays: 14,
   /** Stap van de reps-stepper. */
   repsStep: 1,
   /** Stap van −15 S / +15 S bij de rusttimer (seconden). */

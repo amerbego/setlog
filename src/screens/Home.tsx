@@ -3,7 +3,10 @@ import { Orb } from '../components/Orb';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { WeekDots, type WeekDay } from '../components/WeekDots';
+import { getLastBackupAt } from '../db/backup';
 import { getActive, getSession, listExercises, listSessions, listSets, listTemplates } from '../db/repo';
+import { config } from '../config';
+import { backupReminder } from '../logic/backup';
 import { startWorkout } from '../db/workout';
 import { useLoad } from '../hooks/useLoad';
 import { t } from '../i18n/nl';
@@ -19,12 +22,16 @@ export type HomeData = {
   weekVolumeKg?: number;
   week?: WeekDay[];
   insight?: { restSec: number; reps: number };
+  /** Er zijn al gelogde of geïmporteerde trainingen. */
+  hasHistory?: boolean;
+  /** Back-upmelding: dagen sinds de laatste, null = nooit. */
+  backupDays?: number | null;
   onStart?: () => void;
 };
 
-export function HomeView({ date, next, resume, weekVolumeKg, week, insight, onStart }: HomeData) {
+export function HomeView({ date, next, resume, hasHistory, weekVolumeKg, week, insight, backupDays, onStart }: HomeData) {
   const insightParts = insight ? t.home.insightRest(formatDuration(insight.restSec), insight.reps) : null;
-  const label = resume ? t.home.resume : next ? t.home.startTraining : t.home.startFirst;
+  const label = resume ? t.home.resume : next || hasHistory ? t.home.startTraining : t.home.startFirst;
   return (
     <Screen nav={routes.home}>
       <Orb size={248} top={70} right={-68} />
@@ -43,7 +50,7 @@ export function HomeView({ date, next, resume, weekVolumeKg, week, insight, onSt
         </section>
       ) : (
         <section class="home__today">
-          <p class="t-body">{t.home.empty}</p>
+          <p class="t-body">{hasHistory ? t.home.noTemplates : t.home.empty}</p>
         </section>
       )}
 
@@ -57,7 +64,13 @@ export function HomeView({ date, next, resume, weekVolumeKg, week, insight, onSt
         </section>
       ) : null}
 
-      {insightParts ? (
+      {backupDays !== undefined ? (
+        <div class="home__insight">
+          <InsightRow href={href(routes.settings)} ariaLabel={t.backup.toSettings}>
+            {backupDays === null ? t.backup.reminderNever : t.backup.reminder(backupDays)}
+          </InsightRow>
+        </div>
+      ) : insightParts ? (
         <div class="home__insight">
           <InsightRow href={href(routes.analyse)} ariaLabel={t.home.toAnalyse}>
             {insightParts[0]}<strong>{insightParts[1]}</strong>{insightParts[2]}
@@ -74,11 +87,11 @@ export function HomeView({ date, next, resume, weekVolumeKg, week, insight, onSt
 }
 
 async function load() {
-  const [active, templates, sessions, sets, exercises] = await Promise.all([
-    getActive(), listTemplates(), listSessions(), listSets(), listExercises(),
+  const [active, templates, sessions, sets, exercises, lastBackupAt] = await Promise.all([
+    getActive(), listTemplates(), listSessions(), listSets(), listExercises(), getLastBackupAt(),
   ]);
   const activeSession = active ? await getSession(active.sessionId) : undefined;
-  return { active, activeSession, templates, sessions, sets, exercises };
+  return { active, activeSession, templates, sessions, sets, exercises, lastBackupAt };
 }
 
 export function Home() {
@@ -86,7 +99,7 @@ export function Home() {
   const now = new Date();
   if (!data) return <HomeView date={now} />;
 
-  const { active, activeSession, templates, sessions, sets, exercises } = data;
+  const { active, activeSession, templates, sessions, sets, exercises, lastBackupAt } = data;
   const tpl = nextTemplate(templates, sessions);
   const hasHistory = sessions.some((s) => s.endedAt);
 
@@ -107,8 +120,13 @@ export function Home() {
       date={now}
       next={next}
       resume={!!active}
+      hasHistory={hasHistory}
       weekVolumeKg={hasHistory ? weekVolume(sessions, sets, now) : undefined}
       week={hasHistory ? weekDays(sessions, sets, now) : undefined}
+      backupDays={(() => {
+        const r = backupReminder(lastBackupAt, sets.length > 0, now, config.backupReminderDays);
+        return r === false ? undefined : r;
+      })()}
       onStart={next ? onStart : undefined}
     />
   );
