@@ -1,94 +1,381 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { ExercisePicker } from '../components/ExercisePicker';
+import { ListRow } from '../components/ListRow';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { SetRow } from '../components/SetRow';
+import { Sheet } from '../components/Sheet';
 import { Stepper } from '../components/Stepper';
 import { TextButton } from '../components/TextButton';
 import { TimerRing } from '../components/TimerRing';
 import { TopBar } from '../components/TopBar';
 import { config } from '../config';
+import {
+  createExercise, getActive, getSession, getTemplate, listExercises, listTemplates,
+  saveSet, setsForSession,
+} from '../db/repo';
+import type { ActiveWorkout, Exercise, Session, SetEntry, Template } from '../db/schema';
+import {
+  addExerciseToWorkout, adjustTimer, finishWorkout, logSet, previousSessionSets, removeSet, startWorkout,
+  stopTimer, updateActive,
+} from '../db/workout';
+import { useLoad } from '../hooks/useLoad';
+import { useNow } from '../hooks/useNow';
+import { useWakeLock } from '../hooks/useWakeLock';
 import { t } from '../i18n/nl';
-import { formatDuration, formatKg } from '../lib/format';
-import { href, routes } from '../router/router';
+import { formatDuration, formatKg, formatSetIndex } from '../lib/format';
+import { estimateMinutes, prefill, previousSummary, setsOfExercise, timerState } from '../logic/train';
+import { href, navigate, routes } from '../router/router';
+
+/* ── Presentatie ──────────────────────────────────────────── */
 
 export type TrainData = {
   workoutName: string;
   elapsedSec: number;
-  exerciseName: string;
-  previous?: { kg: number; reps: number[] };
+  /** Leeg = nog geen oefening gekozen. */
+  exerciseName?: string;
+  previous?: { kg: number; reps: number[] } | null;
   rest?: { remainingSec: number; targetSec: number };
-  /** Opgeslagen sets; de laatste met lopende timer krijgt "nu". */
-  sets: { kg: number; reps: number; restSec?: number | null }[];
+  /** Rustdoel als er geen timer loopt. */
+  restTargetSec?: number;
+  /** Sets van deze oefening; current = de set waarvan de rust nu loopt. */
+  sets: { kg: number; reps: number; restSec?: number | null; current?: boolean }[];
   kg: number;
   reps: number;
   onKg: (kg: number) => void;
   onReps: (reps: number) => void;
   onSave?: () => void;
   onDone?: () => void;
+  onBack?: () => void;
   onRestAdjust?: (deltaSec: number) => void;
   onRestStop?: () => void;
+  onTitleClick?: () => void;
+  onSetClick?: (index: number) => void;
+  onSwipe?: (dir: 1 | -1) => void;
 };
 
 export function TrainView(p: TrainData) {
   const rest = p.rest;
+  const target = rest?.targetSec ?? p.restTargetSec ?? config.defaultRestSec;
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const onPointerDown = (e: PointerEvent) => { swipe.current = { x: e.clientX, y: e.clientY }; };
+  const onPointerUp = (e: PointerEvent) => {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s || !p.onSwipe) return;
+    const dx = e.clientX - s.x;
+    const dy = e.clientY - s.y;
+    const threshold = parseFloat(getComputedStyle(e.currentTarget as Element).getPropertyValue('--swipe-threshold')) || 0;
+    if (Math.abs(dx) > threshold && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      swiped.current = true;
+      p.onSwipe(dx < 0 ? 1 : -1);
+    }
+  };
+  // Na een veeg geen tik op de titel uitvoeren.
+  const swiped = useRef(false);
+  const onClickCapture = (e: MouseEvent) => {
+    if (!swiped.current) return;
+    swiped.current = false;
+    e.stopPropagation();
+    e.preventDefault();
+  };
+
   return (
     <Screen>
       <TopBar
         title={t.train.workoutLine(p.workoutName, formatDuration(p.elapsedSec))}
-        backHref={href(routes.home)}
+        backHref={routes.home}
+        onBack={p.onBack}
         actionLabel={t.train.done}
         onAction={p.onDone}
       />
-      <h1 class="t-h1 train__title">{p.exerciseName}</h1>
-      {p.previous ? (
-        <p class="t-body c-muted train__previous">{t.train.previousLine(formatKg(p.previous.kg), p.previous.reps)}</p>
-      ) : null}
+      <div class="train__swipe" onClickCapture={onClickCapture} onPointerDown={(e) => { swiped.current = false; onPointerDown(e); }} onPointerUp={onPointerUp} onPointerCancel={() => { swipe.current = null; }}>
+        {p.exerciseName ? (
+          <button type="button" class="train__title-button" onClick={p.onTitleClick} aria-label={`${p.exerciseName}, ${t.train.pickExercise}`}>
+            <h1 class="t-h1 train__title">{p.exerciseName}</h1>
+          </button>
+        ) : (
+          <h1 class="t-h1 train__title">{t.train.title}</h1>
+        )}
+        {p.previous ? (
+          <p class="t-body c-muted train__previous">{t.train.previousLine(formatKg(p.previous.kg), p.previous.reps)}</p>
+        ) : null}
 
-      <div class="train__timer">
-        <TimerRing progress={rest ? rest.remainingSec / rest.targetSec : 0}>
-          <span class="t-display-sm">{formatDuration(rest?.remainingSec ?? 0)}</span>
-          <span class="t-label t-label-strong c-muted">
-            {t.train.restLine(formatDuration(rest?.targetSec ?? config.defaultRestSec))}
-          </span>
-        </TimerRing>
-        <div class="train__timer-actions">
-          <TextButton label={t.train.minus} onClick={() => p.onRestAdjust?.(-config.timerAdjustSec)} />
-          <TextButton label={t.train.plus} onClick={() => p.onRestAdjust?.(config.timerAdjustSec)} />
-          <TextButton label={t.train.stop} onClick={p.onRestStop} />
+        <div class="train__timer">
+          <TimerRing progress={rest ? rest.remainingSec / rest.targetSec : 1}>
+            <span class="t-display-sm" role="timer" aria-live="off">{formatDuration(rest ? Math.ceil(rest.remainingSec) : target)}</span>
+            <span class="t-label t-label-strong c-muted">{t.train.restLine(formatDuration(target))}</span>
+          </TimerRing>
+          <div class="train__timer-actions">
+            <TextButton label={t.train.minus} onClick={() => p.onRestAdjust?.(-config.timerAdjustSec)} muted={!rest} />
+            <TextButton label={t.train.plus} onClick={() => p.onRestAdjust?.(config.timerAdjustSec)} muted={!rest} />
+            <TextButton label={t.train.stop} onClick={p.onRestStop} muted={!rest} />
+          </div>
         </div>
       </div>
 
-      <div class="train__sets">
-        {p.sets.map((s, i) => (
-          <SetRow
-            key={i}
-            index={i + 1}
-            kg={s.kg}
-            reps={s.reps}
-            restSec={s.restSec}
-            current={i === p.sets.length - 1 && rest != null}
-          />
-        ))}
-      </div>
+      {p.exerciseName ? (
+        <>
+          <div class="train__sets">
+            {p.sets.map((s, i) => (
+              <SetRow
+                key={i}
+                index={i + 1}
+                kg={s.kg}
+                reps={s.reps}
+                restSec={s.restSec}
+                current={s.current}
+                onClick={p.onSetClick ? () => p.onSetClick!(i) : undefined}
+                ariaLabel={t.train.editSet(formatSetIndex(i + 1))}
+              />
+            ))}
+          </div>
 
-      <div class="train__steppers">
-        <Stepper label={t.train.kilo} value={p.kg} step={config.kgStep} onChange={p.onKg} format={formatKg} />
-        <Stepper label={t.train.reps} value={p.reps} step={config.repsStep} onChange={p.onReps} />
-      </div>
+          <div class="train__steppers">
+            <Stepper label={t.train.kilo} value={p.kg} step={config.kgStep} max={config.maxKg} onChange={p.onKg} format={formatKg} />
+            <Stepper label={t.train.reps} value={p.reps} step={config.repsStep} min={1} max={config.maxReps} onChange={p.onReps} />
+          </div>
 
-      <div class="spacer" />
-      <div class="train__action">
-        <PrimaryButton label={t.train.saveSet(p.sets.length + 1)} onClick={p.onSave} />
-      </div>
+          <div class="spacer" />
+          <div class="train__action">
+            <PrimaryButton label={t.train.saveSet(p.sets.length + 1)} onClick={p.onSave} />
+          </div>
+        </>
+      ) : (
+        <>
+          <div class="spacer" />
+          <div class="train__action">
+            <PrimaryButton label={t.train.pickExercise} onClick={p.onTitleClick} />
+          </div>
+        </>
+      )}
     </Screen>
   );
 }
 
-/** Fase 1: loggen komt in fase 2. */
+/* ── Data ─────────────────────────────────────────────────── */
+
+type Loaded =
+  | { active: null; templates: Template[]; exercises: Exercise[] }
+  | { active: ActiveWorkout; session: Session; template?: Template; exercises: Exercise[]; sets: SetEntry[] };
+
+async function load(): Promise<Loaded> {
+  const [active, exercises] = await Promise.all([getActive(), listExercises()]);
+  if (!active) return { active: null, templates: await listTemplates(), exercises };
+  const session = await getSession(active.sessionId);
+  if (!session) return { active: null, templates: await listTemplates(), exercises };
+  const template = session.templateId ? await getTemplate(session.templateId) : undefined;
+  return { active, session, template, exercises, sets: await setsForSession(session.id) };
+}
+
 export function Train() {
+  const [data, reload] = useLoad(load);
+  if (!data) return <Screen nav={routes.train}><span /></Screen>;
+  if (!data.active) return <TrainStart templates={data.templates} exercises={data.exercises} onStarted={reload} />;
+  return <ActiveTrain key={data.active.sessionId} {...data} onFinished={() => navigate(routes.home)} />;
+}
+
+/* ── Geen lopende training: kiezen wat je gaat doen ──────── */
+
+function TrainStart({ templates, exercises, onStarted }: { templates: Template[]; exercises: Exercise[]; onStarted: () => void }) {
+  const start = async (tpl: Template | null) => {
+    await startWorkout(tpl, t.train.emptyWorkoutName);
+    onStarted();
+  };
   return (
     <Screen nav={routes.train}>
       <h1 class="t-h1 screen__title">{t.train.title}</h1>
-      <p class="t-body c-muted mt-6">{t.train.empty}</p>
+      <div class="mt-8">
+        {templates.map((tpl) => (
+          <ListRow
+            key={tpl.id}
+            label={tpl.name}
+            detail={`${t.train.exercisesCount(tpl.items.length)} · ${estimateMinutes(tpl, exercises)} min`}
+            value={t.train.start}
+            onClick={() => start(tpl)}
+          />
+        ))}
+        <ListRow label={t.train.emptyWorkout} value={t.train.start} onClick={() => start(null)} />
+      </div>
+      <h2 class="t-label t-label-strong c-muted mt-12">{t.train.manage}</h2>
+      <div class="mt-3">
+        <ListRow label={t.exercises.title} href={href(routes.exercises)} />
+        <ListRow label={t.templates.title} href={href(routes.templates)} />
+        <ListRow label={t.settings.title} href={href(routes.settings)} />
+      </div>
     </Screen>
   );
 }
+
+/* ── Lopende training ─────────────────────────────────────── */
+
+type ActiveProps = Extract<Loaded, { active: ActiveWorkout }> & { onFinished: () => void };
+
+function ActiveTrain(props: ActiveProps) {
+  const { session, template } = props;
+  const [active, setActive] = useState(props.active);
+  const [sets, setSets] = useState(props.sets);
+  const [exercises, setExercises] = useState(props.exercises);
+  const [picker, setPicker] = useState(false);
+  const [editing, setEditing] = useState<SetEntry | null>(null);
+  const busy = useRef(false);
+
+  const now = useNow(500);
+  useWakeLock(true);
+
+  const exMap = new Map(exercises.map((e) => [e.id, e]));
+  const currentId = active.exerciseIds[active.current] as string | undefined;
+  const exercise = currentId ? exMap.get(currentId) : undefined;
+  const targetReps = template?.items.find((i) => i.exerciseId === currentId)?.targetReps;
+
+  const [prevSets] = useLoad(
+    () => (currentId ? previousSessionSets(currentId, session.id) : Promise.resolve([])),
+    [currentId],
+  );
+
+  const values = currentId
+    ? prefill(currentId, sets, prevSets ?? [], active.draft, targetReps)
+    : { kg: config.defaultKg, reps: config.defaultReps };
+
+  const timer = timerState(active.timer, now);
+  const running = timer?.running ? timer : null;
+
+  // Trillen bij het rustdoel (waar het apparaat het kan).
+  const alerted = useRef<string | null>(null);
+  useEffect(() => {
+    if (running?.done && active.timer && alerted.current !== active.timer.setId) {
+      alerted.current = active.timer.setId;
+      navigator.vibrate?.([200, 100, 200]);
+    }
+  }, [running?.done, active.timer?.setId]);
+
+  const own = currentId ? setsOfExercise(sets, currentId) : [];
+
+  const refreshSets = async () => setSets(await setsForSession(session.id));
+  const persist = async (next: ActiveWorkout) => setActive(await updateActive(next));
+
+  const setValue = (field: 'kg' | 'reps') => (v: number) => {
+    if (!currentId) return;
+    persist({ ...active, draft: { ...active.draft, [currentId]: { ...values, [field]: v } } });
+  };
+
+  const save = async () => {
+    if (!currentId || busy.current) return;
+    busy.current = true;
+    try {
+      const { active: next } = await logSet(active, currentId, values.kg, values.reps);
+      setActive(next);
+      await refreshSets();
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  const done = async () => {
+    if (sets.length === 0 && !confirm(t.train.finishEmpty)) return;
+    await finishWorkout(active);
+    props.onFinished();
+  };
+
+  const swipeTo = (dir: 1 | -1) => {
+    const n = active.exerciseIds.length;
+    if (n < 2) return;
+    persist({ ...active, current: (active.current + dir + n) % n });
+  };
+
+  const pick = async (exerciseId: string) => {
+    setActive(await addExerciseToWorkout(active, exerciseId));
+    setPicker(false);
+  };
+  const create = async (name: string) => {
+    const e = await createExercise(name);
+    setExercises(await listExercises());
+    await pick(e.id);
+  };
+
+  const inWorkout = active.exerciseIds
+    .map((id) => exMap.get(id))
+    .filter((e): e is Exercise => !!e)
+    .map((e) => ({ exercise: e, detail: t.train.setsDone(setsOfExercise(sets, e.id).length) }));
+  const others = exercises.filter((e) => !e.archived && !active.exerciseIds.includes(e.id));
+
+  return (
+    <>
+      <TrainView
+        workoutName={session.name}
+        elapsedSec={(now - Date.parse(session.startedAt)) / 1000}
+        exerciseName={exercise?.name}
+        previous={currentId && prevSets ? previousSummary(prevSets, currentId) : null}
+        rest={running ? { remainingSec: running.remainingSec, targetSec: running.targetSec } : undefined}
+        restTargetSec={exercise?.defaultRestSec}
+        sets={own.map((s) => ({
+          kg: s.kg,
+          reps: s.reps,
+          restSec: s.restAfterSec ?? null,
+          current: !!running && active.timer?.setId === s.id,
+        }))}
+        kg={values.kg}
+        reps={values.reps}
+        onKg={setValue('kg')}
+        onReps={setValue('reps')}
+        onSave={save}
+        onDone={done}
+        onBack={() => navigate(routes.home)}
+        onRestAdjust={async (d) => setActive(await adjustTimer(active, d))}
+        onRestStop={async () => setActive(await stopTimer(active))}
+        onTitleClick={() => setPicker(true)}
+        onSetClick={(i) => setEditing(own[i])}
+        onSwipe={swipeTo}
+      />
+
+      <Sheet open={picker} title={t.train.pickExercise} onClose={() => setPicker(false)}>
+        <ExercisePicker current={inWorkout} others={others} onPick={pick} onCreate={create} />
+      </Sheet>
+
+      <SetEditor
+        set={editing}
+        onClose={() => setEditing(null)}
+        onSave={async (s) => { await saveSet(s); await refreshSets(); setEditing(null); }}
+        onDelete={async (s) => { setActive(await removeSet(active, s.id)); await refreshSets(); setEditing(null); }}
+      />
+    </>
+  );
+}
+
+/* ── Set aanpassen ────────────────────────────────────────── */
+
+function SetEditor({ set, onClose, onSave, onDelete }: {
+  set: SetEntry | null;
+  onClose: () => void;
+  onSave: (s: SetEntry) => void;
+  onDelete: (s: SetEntry) => void;
+}) {
+  const [draft, setDraft] = useState<SetEntry | null>(set);
+  useEffect(() => setDraft(set), [set]);
+  const d = draft;
+  return (
+    <Sheet open={!!set} title={set ? t.train.editSet(formatSetIndex(set.order)) : ''} onClose={onClose}>
+      {d ? (
+        <>
+          <div class="train__steppers">
+            <Stepper label={t.train.kilo} value={d.kg} step={config.kgStep} max={config.maxKg} format={formatKg} onChange={(kg) => setDraft({ ...d, kg })} />
+            <Stepper label={t.train.reps} value={d.reps} step={config.repsStep} min={1} max={config.maxReps} onChange={(reps) => setDraft({ ...d, reps })} />
+          </div>
+          <Stepper
+            label={t.train.restSec}
+            value={d.restAfterSec ?? 0}
+            step={config.restStepSec}
+            max={60 * 60}
+            format={(v) => (v === 0 && d.restAfterSec == null ? '–' : formatDuration(v))}
+            onChange={(v) => setDraft({ ...d, restAfterSec: v })}
+          />
+          <div class="sheet__actions">
+            <PrimaryButton label={t.train.save} onClick={() => onSave(d)} />
+            <TextButton label={t.train.deleteSet} muted onClick={() => onDelete(d)} />
+          </div>
+        </>
+      ) : null}
+    </Sheet>
+  );
+}
+

@@ -52,9 +52,13 @@ src/
   lib/format.ts         Nederlandse getal- en tijdnotatie (82,5 · 18.240 · 1:48)
   dev/                  testpagina /dev + voorbeelddata (alleen voor /dev)
   db/
-    schema.ts           types + IndexedDB setup
+    schema.ts           types + IndexedDB setup, versie + migraties
     repo.ts             lezen/schrijven
+    workout.ts          training starten, set loggen, timer, afronden
+    persist.ts          navigator.storage.persist() bij eerste start
+  hooks/                useLoad, useNow, useWakeLock
   logic/
+    train.ts            pure rekenregels voor het loggen (rust, prefill, schema, weekvolume)
     e1rm.ts
     analytics.ts        rust-, tijdstip-, dag- en vermoeidheidsanalyse
     import.ts           CSV -> sets
@@ -94,6 +98,7 @@ type Exercise = {
 type Template = {             // vaste training, bijv. Push day
   id: string;
   name: string;
+  order: number;              // plek in het schema; Home stelt de template na de vorige sessie voor
   items: { exerciseId: string; targetSets: number; targetReps: number }[];
 };
 
@@ -120,10 +125,14 @@ type SetEntry = {
 };
 ```
 
+Lopende training: `ActiveWorkout` in de `meta`-store (sleutel `activeWorkout`): sessie-id, oefeningen in volgorde, huidige oefening, rusttimer (`setId`, `startedAt`, `targetSec`, `stoppedAt`) en de laatst ingestelde kilo/reps per oefening. Alles op tijdstempels, zodat sluiten en herladen niets kwijtraakt.
+
 Regels:
 
 - `restAfterSec` van een set = tijd tussen het opslaan van die set en het opslaan van de volgende set van dezelfde oefening, **min** de tijd die de volgende set zelf duurde. Simpel en goed genoeg: gebruik de rusttimer. De timer start bij opslaan en stopt bij het indrukken van "Set opslaan" van de volgende set. Die waarde gaat in `restAfterSec` van de vorige set. De laatste set van een oefening heeft geen rust.
-- De gebruiker kan rusttijd handmatig aanpassen per set (tik op de rusttijd).
+- De gebruiker kan rusttijd handmatig aanpassen per set (tik op de set: kilo, reps, rust of verwijderen).
+- STOP bij de timer zet het einde van de rust; zonder STOP telt het opslaan van de volgende set van dezelfde oefening.
+- KLAAR zonder sets gooit de training weg.
 - Vraag bij de eerste start `navigator.storage.persist()` aan, zodat iOS de data niet zomaar opruimt.
 
 ---
@@ -365,6 +374,7 @@ Elk scherm past op één iPhone-scherm (390 × 844), behalve Analyse (scrollt).
 - Oefeningen: toevoegen, hernoemen, archiveren, doel-rust per oefening.
 - Trainingen (templates): Push / Pull / Legs met oefeningen en doel-sets/reps.
 - Geschiedenis: alle sessies, sets aanpassen of verwijderen.
+- Beheren (Oefeningen, Trainingen, Instellingen) bereik je via het Train-tabblad als er geen training loopt.
 - Instellingen: back-up maken/terugzetten, data importeren, doel trainingen per week, standaard rusttijd, demo-data, alles wissen (dubbele bevestiging).
 
 ---

@@ -15,6 +15,20 @@ export const config = {
   minSessionsPerSlot: 5,
   /** Stap van de kilo-stepper. */
   kgStep: 2.5,
+  /** Startgewicht als een oefening nog nooit gelogd is. */
+  defaultKg: 20,
+  /** Standaard reps als er geen doel of eerdere set is. */
+  defaultReps: 8,
+  /** Standaard aantal sets en reps bij een nieuwe oefening in een training. */
+  defaultTargetSets: 3,
+  defaultTargetReps: 8,
+  /** Geschatte duur van één set zelf (voor "55 min" op Home). */
+  setWorkSec: 40,
+  /** Stap waarmee de doel-rust per oefening wordt ingesteld (seconden). */
+  restStepSec: 15,
+  /** Kilo-grenzen van de stepper. */
+  maxKg: 500,
+  maxReps: 100,
   /** Stap van de reps-stepper. */
   repsStep: 1,
   /** Stap van −15 S / +15 S bij de rusttimer (seconden). */

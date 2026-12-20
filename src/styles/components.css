@@ -104,7 +104,8 @@
 .set-row__kg { white-space: nowrap; }
 .set-row__reps { text-align: center; }
 .set-row__rest { justify-self: end; }
-button.set-row__rest { min-height: var(--tap-min); margin-block: calc((var(--setrow-height) - var(--tap-min)) / 2); }
+button.set-row { width: 100%; text-align: left; min-height: var(--tap-min); }
+button.set-row:active { background: var(--color-line); }
 .set-row .c-muted.set-row__rest { color: var(--color-text-muted); }
 
 /* ── Stepper ───────────────────────────────────────────────── */
@@ -152,6 +153,9 @@ button.set-row__rest { min-height: var(--tap-min); margin-block: calc((var(--set
   width: var(--dot-today-size); height: var(--dot-today-size); margin: 0;
   background: transparent;
   border: var(--dot-ring-width) solid var(--color-accent);
+}
+.week-dots__day.is-today.is-trained .week-dots__dot {
+  background: var(--color-text); background-clip: content-box; padding: var(--line-width);
 }
 .week-dots__letter { color: var(--color-text-muted); }
 .week-dots__day.is-today .week-dots__letter { color: var(--color-text); }
@@ -263,3 +267,53 @@ button.set-row__rest { min-height: var(--tap-min); margin-block: calc((var(--set
   padding-top: var(--space-6);
   border-top: var(--line-width) solid var(--color-line);
 }
+
+/* ── ListRow ───────────────────────────────────────────────── */
+.list-row {
+  display: flex; align-items: center; gap: var(--space-3);
+  width: 100%; min-height: var(--listrow-height); text-align: left;
+  border-top: var(--line-width) solid var(--color-line);
+  padding-block: var(--space-3);
+}
+.list-row:last-child { border-bottom: var(--line-width) solid var(--color-line); }
+button.list-row:active, a.list-row:active { background: var(--color-line); }
+.list-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.list-row__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-row__value { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.list-row__chevron { color: var(--color-text-muted); width: var(--space-4); height: var(--space-4); }
+
+/* ── TextField ─────────────────────────────────────────────── */
+.text-field { display: flex; flex-direction: column; gap: var(--space-2); flex: 1; min-width: 0; }
+.text-field__input {
+  width: 100%; min-height: var(--tap-min);
+  padding: 0; border: 0; border-radius: 0;
+  border-bottom: var(--line-width) solid var(--color-line-strong);
+  background: var(--color-input-bg);
+  font-size: var(--type-input-size);
+  outline: none;
+}
+.text-field__input:focus { border-bottom-color: var(--color-text); }
+.text-field__input::placeholder { color: var(--color-text-muted); }
+.inline-form { display: flex; align-items: flex-end; gap: var(--space-3); margin-top: var(--space-4); }
+
+/* ── Sheet ─────────────────────────────────────────────────── */
+.sheet {
+  position: fixed; inset: auto 0 0 0; margin: 0 auto;
+  width: 100%; max-width: var(--app-max-width); max-height: var(--sheet-max-height);
+  padding: 0; border: 0;
+  border-top: var(--line-width) solid var(--color-line-strong);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--color-bg); color: var(--color-text);
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.sheet::backdrop { background: var(--color-backdrop); }
+.sheet__body {
+  padding: var(--space-4) var(--screen-margin) calc(env(safe-area-inset-bottom) + var(--space-8));
+  display: flex; flex-direction: column; gap: var(--space-6);
+}
+.sheet__head { display: flex; align-items: center; justify-content: space-between; margin-right: calc(-1 * var(--space-2)); }
+.sheet__actions { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+
+/* ── ExercisePicker ────────────────────────────────────────── */
+.picker { display: flex; flex-direction: column; gap: var(--space-8); }
+.picker__title { margin-bottom: var(--space-3); }

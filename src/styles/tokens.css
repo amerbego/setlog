@@ -41,6 +41,9 @@
   --color-ring-glow-opacity: .35;
   --orb-grain-opacity:    .5;
 
+  --color-backdrop:     rgba(0,0,0,.6);
+  --color-input-bg:     transparent;
+
   /* alleen voor de accent-test op /dev */
   --color-accent-test:  #3D7BFF;
 }
@@ -115,6 +118,9 @@
   --type-body-weight: 400;
   --type-body-strong-weight: 700;
   --type-body-leading: 1.35;
+
+  /* invoervelden: minimaal 16 px, anders zoomt iOS in */
+  --type-input-size: 16px;
 
   /* knoppen */
   --type-button-size: 15px;
@@ -217,6 +223,16 @@
   --sparkline-height: 28px;
   --sparkline-line-width: 1.5px;
   --sparkline-dot-r: 4px;
+
+  /* ListRow */
+  --listrow-height: 60px;
+
+  /* Sheet */
+  --sheet-max-height: 85dvh;
+  --radius-sheet: 28px;
+
+  /* Swipe tussen oefeningen */
+  --swipe-threshold: 56px;
 
   /* Iconen */
   --icon-size: 20px;

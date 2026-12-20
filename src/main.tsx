@@ -6,5 +6,8 @@ import './styles/components.css';
 import './styles/screens.css';
 import './dev/dev.css';
 import { App } from './app';
+import { requestPersistentStorage } from './db/persist';
 
 render(<App />, document.getElementById('app')!);
+
+requestPersistentStorage();

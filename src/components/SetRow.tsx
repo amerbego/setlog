@@ -10,11 +10,12 @@ type Props = {
   restSec?: number | null;
   /** De lopende set: toont "nu" in plaats van een rusttijd. */
   current?: boolean;
-  /** Tik op de rusttijd om hem aan te passen. */
-  onRestClick?: () => void;
+  /** Tik op de rij om set en rusttijd aan te passen. */
+  onClick?: () => void;
+  ariaLabel?: string;
 };
 
-export function SetRow({ index, kg, reps, restSec, current, onRestClick }: Props) {
+export function SetRow({ index, kg, reps, restSec, current, onClick, ariaLabel }: Props) {
   let rest = '';
   let restCls = 'c-muted';
   if (current) {
@@ -24,16 +25,16 @@ export function SetRow({ index, kg, reps, restSec, current, onRestClick }: Props
     rest = formatDuration(restSec);
     if (restSec < config.shortRestSec) restCls = 'c-accent';
   }
-  return (
-    <div class="set-row">
+  const cells = (
+    <>
       <span class="set-row__index t-label c-muted">{formatSetIndex(index)}</span>
       <span class="set-row__kg t-value">{formatKg(kg)} {t.units.kg}</span>
       <span class="set-row__reps t-value">{reps}</span>
-      {onRestClick && rest ? (
-        <button type="button" class={`set-row__rest t-body ${restCls}`} onClick={onRestClick}>{rest}</button>
-      ) : (
-        <span class={`set-row__rest t-body ${restCls}`}>{rest}</span>
-      )}
-    </div>
+      <span class={`set-row__rest t-body ${restCls}`}>{rest}</span>
+    </>
   );
+  if (onClick) {
+    return <button type="button" class="set-row" onClick={onClick} aria-label={ariaLabel}>{cells}</button>;
+  }
+  return <div class="set-row">{cells}</div>;
 }

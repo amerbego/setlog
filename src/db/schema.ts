@@ -1,0 +1,129 @@
+import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+
+/* ── Types (zie CLAUDE.md §3) ─────────────────────────────── */
+
+export type Exercise = {
+  id: string;
+  name: string;
+  muscleGroup?: string;
+  defaultRestSec: number;
+  archived: boolean;
+};
+
+export type TemplateItem = { exerciseId: string; targetSets: number; targetReps: number };
+
+export type Template = {
+  id: string;
+  name: string;
+  /** Volgorde in het schema (push → pull → legs). */
+  order: number;
+  items: TemplateItem[];
+};
+
+export type Session = {
+  id: string;
+  templateId?: string;
+  name: string;
+  startedAt: string;
+  endedAt?: string;
+  note?: string;
+  source: 'app' | 'import';
+};
+
+export type SetEntry = {
+  id: string;
+  sessionId: string;
+  exerciseId: string;
+  order: number;
+  kg: number;
+  reps: number;
+  completedAt?: string;
+  restAfterSec?: number;
+  note?: string;
+};
+
+/** Toestand van de lopende training, zodat hij het sluiten van de app overleeft. */
+export type ActiveWorkout = {
+  sessionId: string;
+  /** Oefeningen in deze training, in volgorde. */
+  exerciseIds: string[];
+  /** Index in exerciseIds van de oefening op het scherm. */
+  current: number;
+  /** Rusttimer: hoort bij de laatst opgeslagen set. */
+  timer?: {
+    setId: string;
+    startedAt: string;
+    targetSec: number;
+    /** Gezet bij STOP: de rust is dan voorbij. */
+    stoppedAt?: string;
+  };
+  /** Laatst ingestelde waarden per oefening. */
+  draft: Record<string, { kg: number; reps: number }>;
+};
+
+export type MetaValue = {
+  key: string;
+  value: unknown;
+};
+
+export interface SetlogDB extends DBSchema {
+  exercises: { key: string; value: Exercise; indexes: { byName: string } };
+  templates: { key: string; value: Template };
+  sessions: { key: string; value: Session; indexes: { byStartedAt: string } };
+  sets: { key: string; value: SetEntry; indexes: { bySession: string; byExercise: string } };
+  meta: { key: string; value: MetaValue };
+}
+
+/* ── Versie en migraties ──────────────────────────────────── */
+
+export const DB_NAME = 'setlog';
+/** Verhoog bij elke schemawijziging en voeg een migratie toe. */
+export const DB_VERSION = 1;
+
+type Db = IDBPDatabase<SetlogDB>;
+
+/**
+ * migrations[n] brengt de database van versie n naar n + 1.
+ * Bestaande migraties nooit aanpassen, alleen nieuwe toevoegen.
+ */
+const migrations: ((db: Db) => void)[] = [
+  // 0 → 1: eerste schema
+  (db) => {
+    const exercises = db.createObjectStore('exercises', { keyPath: 'id' });
+    exercises.createIndex('byName', 'name');
+    db.createObjectStore('templates', { keyPath: 'id' });
+    const sessions = db.createObjectStore('sessions', { keyPath: 'id' });
+    sessions.createIndex('byStartedAt', 'startedAt');
+    const sets = db.createObjectStore('sets', { keyPath: 'id' });
+    sets.createIndex('bySession', 'sessionId');
+    sets.createIndex('byExercise', 'exerciseId');
+    db.createObjectStore('meta', { keyPath: 'key' });
+  },
+];
+
+if (migrations.length !== DB_VERSION) {
+  throw new Error('DB_VERSION en het aantal migraties lopen uiteen');
+}
+
+let dbPromise: Promise<Db> | null = null;
+
+export function getDb(): Promise<Db> {
+  if (!dbPromise) {
+    dbPromise = openDB<SetlogDB>(DB_NAME, DB_VERSION, {
+      upgrade(db, oldVersion) {
+        for (let v = oldVersion; v < DB_VERSION; v++) migrations[v](db);
+      },
+    });
+  }
+  return dbPromise;
+}
+
+/** Alleen voor tests: verbinding sluiten en vergeten. */
+export async function resetDbConnection(): Promise<void> {
+  if (dbPromise) (await dbPromise).close();
+  dbPromise = null;
+}
+
+export function newId(): string {
+  return crypto.randomUUID();
+}

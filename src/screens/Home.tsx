@@ -3,20 +3,28 @@ import { Orb } from '../components/Orb';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { WeekDots, type WeekDay } from '../components/WeekDots';
+import { getActive, getSession, listExercises, listSessions, listSets, listTemplates } from '../db/repo';
+import { startWorkout } from '../db/workout';
+import { useLoad } from '../hooks/useLoad';
 import { t } from '../i18n/nl';
 import { formatDuration, formatInt, formatShortDate } from '../lib/format';
-import { href, routes } from '../router/router';
+import { estimateMinutes, nextTemplate, weekDays, weekVolume } from '../logic/train';
+import { href, navigate, routes } from '../router/router';
 
 export type HomeData = {
   date: Date;
-  next?: { name: string; exercises: number; minutes: number };
+  next?: { name: string; exercises: number; minutes?: number };
+  /** Er loopt een training: hervatten in plaats van starten. */
+  resume?: boolean;
   weekVolumeKg?: number;
   week?: WeekDay[];
   insight?: { restSec: number; reps: number };
+  onStart?: () => void;
 };
 
-export function HomeView({ date, next, weekVolumeKg, week, insight }: HomeData) {
+export function HomeView({ date, next, resume, weekVolumeKg, week, insight, onStart }: HomeData) {
   const insightParts = insight ? t.home.insightRest(formatDuration(insight.restSec), insight.reps) : null;
+  const label = resume ? t.home.resume : next ? t.home.startTraining : t.home.startFirst;
   return (
     <Screen nav={routes.home}>
       <Orb size={248} top={70} right={-68} />
@@ -27,9 +35,11 @@ export function HomeView({ date, next, weekVolumeKg, week, insight }: HomeData) 
 
       {next ? (
         <section class="home__today">
-          <p class="t-label t-label-strong">{t.home.today}</p>
+          <p class="t-label t-label-strong">{resume ? t.home.busy : t.home.today}</p>
           <h1 class="t-hero home__hero">{next.name}</h1>
-          <p class="t-body c-muted home__meta">{t.home.meta(next.exercises, next.minutes)}</p>
+          {next.exercises > 0 ? (
+            <p class="t-body c-muted home__meta">{t.home.meta(next.exercises, next.minutes)}</p>
+          ) : null}
         </section>
       ) : (
         <section class="home__today">
@@ -57,13 +67,49 @@ export function HomeView({ date, next, weekVolumeKg, week, insight }: HomeData) 
 
       {next ? null : <div class="spacer" />}
       <div class="home__action">
-        <PrimaryButton label={next ? t.home.startTraining : t.home.startFirst} href={href(routes.train)} />
+        {onStart ? <PrimaryButton label={label} onClick={onStart} /> : <PrimaryButton label={label} href={href(routes.train)} />}
       </div>
     </Screen>
   );
 }
 
-/** Fase 1: nog geen data, dus de lege staat. */
+async function load() {
+  const [active, templates, sessions, sets, exercises] = await Promise.all([
+    getActive(), listTemplates(), listSessions(), listSets(), listExercises(),
+  ]);
+  const activeSession = active ? await getSession(active.sessionId) : undefined;
+  return { active, activeSession, templates, sessions, sets, exercises };
+}
+
 export function Home() {
-  return <HomeView date={new Date()} />;
+  const [data] = useLoad(load);
+  const now = new Date();
+  if (!data) return <HomeView date={now} />;
+
+  const { active, activeSession, templates, sessions, sets, exercises } = data;
+  const tpl = nextTemplate(templates, sessions);
+  const hasHistory = sessions.some((s) => s.endedAt);
+
+  let next: HomeData['next'];
+  if (activeSession && active) {
+    next = { name: activeSession.name, exercises: active.exerciseIds.length };
+  } else if (tpl) {
+    next = { name: tpl.name, exercises: tpl.items.length, minutes: estimateMinutes(tpl, exercises) };
+  }
+
+  const onStart = async () => {
+    if (!active && tpl) await startWorkout(tpl, tpl.name);
+    navigate(routes.train);
+  };
+
+  return (
+    <HomeView
+      date={now}
+      next={next}
+      resume={!!active}
+      weekVolumeKg={hasHistory ? weekVolume(sessions, sets, now) : undefined}
+      week={hasHistory ? weekDays(sessions, sets, now) : undefined}
+      onStart={next ? onStart : undefined}
+    />
+  );
 }

@@ -13,7 +13,10 @@
 
 /* Train */
 .screen > .top-bar { margin-top: calc(-1 * var(--space-4)); }
-.train__title { margin-top: var(--space-6); }
+.train__swipe { touch-action: pan-y; }
+.train__title-button { display: block; width: 100%; text-align: left; margin-top: var(--space-6); }
+.train__title { margin-top: 0; }
+h1.train__title:not(.train__title-button h1) { margin-top: var(--space-6); }
 .train__previous { margin-top: var(--space-2); }
 .train__timer { margin-top: var(--space-7); }
 .train__timer-actions { display: flex; justify-content: center; gap: var(--space-6); margin-top: var(--space-5); }
@@ -48,3 +51,6 @@
 .analyse__drop { align-items: center; }
 .analyse__drop-values { margin-top: var(--space-2); }
 .analyse__sep { font-weight: var(--type-body-weight); }
+
+/* Trainingen */
+.template__order { display: flex; justify-content: center; gap: var(--space-6); }

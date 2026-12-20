@@ -26,7 +26,7 @@ export const sampleTrain = {
   sets: [
     { kg: 82.5, reps: 8, restSec: 161 },
     { kg: 82.5, reps: 8, restSec: 82 },
-    { kg: 82.5, reps: 6, restSec: null },
+    { kg: 82.5, reps: 6, restSec: null, current: true },
   ],
   kg: 82.5,
   reps: 7,

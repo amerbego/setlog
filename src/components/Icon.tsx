@@ -1,8 +1,9 @@
-export type IconName = 'back' | 'chevron-down' | 'arrow-right';
+export type IconName = 'back' | 'chevron-down' | 'chevron-right' | 'arrow-right';
 
 const paths: Record<IconName, string> = {
   back: 'M15 5l-7 7 7 7',
   'chevron-down': 'M6 9l6 6 6-6',
+  'chevron-right': 'M9 6l6 6-6 6',
   'arrow-right': 'M4 12h15M13 6l6 6-6 6',
 };
 
