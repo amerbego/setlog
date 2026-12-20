@@ -2,7 +2,7 @@
 
 Setlog is een persoonlijke fitness-tracker die als webapp op het homescreen van een iPhone staat (PWA). Je logt oefeningen met kilo's, herhalingen en de rusttijd na elke set. De app laat progressie zien en zoekt uit wanneer je het best of het slechtst presteert, bijvoorbeeld een slechtere set na een korte rust.
 
-Eén gebruiker, geen accounts, geen server. Alle data staat lokaal op de telefoon.
+Eén gebruiker. Alle data staat lokaal op het apparaat (de app werkt volledig offline) en synchroniseert op de achtergrond via Supabase, zodat dezelfde data op meerdere apparaten staat (zie sectie 6a).
 
 Dit bestand is de bron van waarheid voor Claude Code. Lees het helemaal voordat je iets bouwt. Werk per fase (zie "Bouwplan") en ga pas door naar de volgende fase als de acceptatiecriteria van de huidige fase kloppen.
 
@@ -32,7 +32,8 @@ Dit bestand is de bron van waarheid voor Claude Code. Lees het helemaal voordat 
 | Grafieken | Zelf getekende SVG-componenten (geen chartbibliotheek) |
 | CSV | `papaparse` voor import |
 | Tests | `vitest` voor de rekenfuncties (analyse, e1RM, import) |
-| Hosting | GitHub Pages via GitHub Actions |
+| Hosting | GitHub Pages via GitHub Actions (publieke repo `amerbego/setlog`) |
+| Sync | Supabase (gratis plan) met `@supabase/supabase-js`, inloggen met e-mail-inloglink |
 
 Mapstructuur:
 
@@ -188,6 +189,20 @@ Import-scherm (Instellingen → Data importeren):
 - Instellingen → "Back-up maken": download één JSON-bestand met alle tabellen en een versienummer. Bestandsnaam `setlog-backup-JJJJ-MM-DD.json`. Op iOS: gebruik de deelknop (`navigator.share` met een File) zodat het in iCloud Drive kan.
 - "Back-up terugzetten": JSON kiezen, voorbeeld tonen, dan kiezen tussen **samenvoegen** of **alles vervangen** (vervangen vraagt een extra bevestiging).
 - Toon op Home een rustige melding als de laatste back-up ouder is dan 14 dagen.
+
+---
+
+## 6a. Synchronisatie
+
+Lokaal eerst: IndexedDB blijft de bron waar de app uit leest en naar schrijft. Supabase is de gedeelde kopie tussen apparaten.
+
+- **Inloggen**: één keer per apparaat met een e-mail-inloglink (Supabase Auth, geen wachtwoord). Zonder inloggen werkt de app gewoon lokaal; synchroniseren staat dan uit.
+- **Tabellen** in Supabase spiegelen de stores: `exercises`, `templates`, `sessions`, `sets`, elk met `user_id`. Row level security: een gebruiker ziet en schrijft alleen eigen rijen. De publieke (anon) sleutel staat in de code; dat is zo bedoeld.
+- **Wijzigingen bijhouden**: elk record krijgt `updatedAt` (ISO) en `deleted` (boolean). Verwijderen = `deleted: true` (tombstone), zodat het ook op andere apparaten verdwijnt. Schema-migratie in IndexedDB versie 2.
+- **Sync-ronde**: bij openen, na KLAAR, na terugkomen in de app en elke paar minuten als er internet is. Eerst lokale wijzigingen sinds de vorige ronde pushen (upsert), dan wijzigingen van de server sinds de vorige ronde ophalen. Conflict: nieuwste `updatedAt` wint (per record).
+- **Niet gesynchroniseerd**: de lopende training (`meta.activeWorkout`) en apparaat-instellingen. Pas na KLAAR gaat een training naar de server.
+- Het gratis Supabase-project pauzeert na ongeveer een week zonder gebruik. De app blijft dan lokaal werken en synchroniseert weer zodra het project actief is. Toon in Instellingen de laatste geslaagde sync.
+- Projectgegevens (URL en anon sleutel) in `src/config.ts`; de SQL voor tabellen en policies in `supabase/schema.sql`.
 
 ---
 
@@ -398,15 +413,20 @@ Testpagina: `#/dev` toont alle schermen naast `design/` en alle componenten; `#/
 - JSON back-up maken en terugzetten (sectie 6).
 - ✅ Klaar als: `import.csv` van de gebruiker zonder fouten binnenkomt, en back-up → wissen → terugzetten alles terugbrengt.
 
-**Fase 4: Progressie**
+**Fase 4: Synchronisatie**
+- Supabase-project (gebruiker maakt het aan), tabellen + row level security, IndexedDB versie 2 met `updatedAt`/`deleted`.
+- Inloggen met e-mail-inloglink in Instellingen, sync-ronde (sectie 6a), status "laatste sync".
+- ✅ Klaar als: een training gelogd op apparaat A verschijnt op apparaat B, een verwijderde set verdwijnt op beide, en de app offline gewoon blijft werken.
+
+**Fase 5: Progressie**
 - e1RM, volume, records, grafiek, geschiedenis.
 - ✅ Klaar als: de cijfers kloppen met handmatige berekening op 3 voorbeeldsessies (tests).
 
-**Fase 5: Analyse**
+**Fase 6: Analyse**
 - Alle rekenregels uit sectie 4 met tests, Analyse-scherm, inzichtregel op Home.
 - ✅ Klaar als: met te weinig data overal nette lege staten, met demo-data zinnige conclusies.
 
-**Fase 6: PWA en online**
+**Fase 7: PWA en online**
 - Manifest (naam Setlog, `display: standalone`, `theme_color` en `background_color` = `--color-bg`), iconen (zwart met witte S en oranje punt), `apple-touch-icon`, service worker voor offline.
 - Safe areas (`env(safe-area-inset-*)`), invoervelden ≥ 16 px (geen zoom op iOS).
 - GitHub Actions workflow naar GitHub Pages; `base` in de Vite-config op de repo-naam.
@@ -417,7 +437,7 @@ Testpagina: `#/dev` toont alle schermen naast `design/` en alle componenten; `#/
 ## 10. Online zetten (voor de gebruiker)
 
 1. Maak een (gratis) GitHub-account en een nieuwe repository, bijv. `setlog`.
-2. Laat Claude Code de code pushen en de Pages-workflow toevoegen.
+2. Laat Claude Code de code pushen en de Pages-workflow toevoegen (repo: `amerbego/setlog`).
 3. GitHub → repository → Settings → Pages → Source: **GitHub Actions**.
 4. Open `https://<gebruikersnaam>.github.io/setlog/` in Safari op de iPhone → Delen → **Zet op beginscherm**.
 5. Maak na het importeren meteen een back-up en bewaar die in iCloud Drive.
