@@ -1,253 +1,340 @@
 /*
- * Setlog design tokens (V7 · Mono).
- * De ENIGE plek voor kleuren, fonts, groottes, ruimtes en hoeken.
+ * Setlog design tokens.
+ * De ENIGE plek voor kleuren, fonts, groottes, ruimtes, hoeken en effecten.
  * Componenten gebruiken uitsluitend deze variabelen.
+ *
+ * Thema's (keuze in Profiel, attribuut data-theme op <html>):
+ *   warm  standaard, brandbook v1.0 (crème, houtskool, oranje verloop, glas)
+ *   mono  V7 · Mono (zwart, grote hoofdletters, korrelige bol)
+ * Elk thema vult dezelfde namen; gedeelde maten staan onderaan in :root.
  */
 
-/* ── Thema: kleuren ─────────────────────────────────────────── */
+/* ══ Thema warm (brandbook v1.0) ═════════════════════════════ */
+:root[data-theme="warm"] {
+  color-scheme: light;
+
+  /* merkkleuren */
+  --color-orange:      #FF7A1A;
+  --color-orange-deep: #E85D04;
+  --color-peach:       #FFD9C2;
+  --color-cream:       #FAF8F5;
+  --color-bone:        #F1EFEC;
+  --color-stone:       #D9D6D1;
+  --color-charcoal:    #1A1A1A;
+  --color-gray:        #6B6762;   /* brandbook-muted, iets donkerder voor 4,5:1 op crème */
+  --color-white:       #FFFFFF;
+  --color-success:     #4F755B;
+  --color-danger:      #C94B43;
+
+  /* rollen */
+  --color-bg:           var(--color-cream);
+  --color-surface:      rgba(255,255,255,.72);
+  --color-surface-2:    var(--color-white);
+  --color-surface-3:    var(--color-bone);
+  --color-line:         rgba(26,26,26,.08);
+  --color-line-strong:  rgba(26,26,26,.16);
+  --color-text:         var(--color-charcoal);
+  --color-text-muted:   var(--color-gray);
+  --color-text-on-accent: var(--color-white);
+
+  --color-accent:       var(--color-orange);
+  --color-accent-light: #FF9A4D;
+  --color-accent-deep:  var(--color-orange-deep);
+  --color-accent-soft:  var(--color-peach);
+  --color-accent-glow:  rgba(255,122,26,.25);
+  --color-accent-tint:  rgba(255,122,26,.12);
+
+  /* grafieken */
+  --color-dot-off:        var(--color-stone);
+  --color-bar:            var(--color-stone);
+  --color-minibar:        var(--color-stone);
+  --color-chart-line-start: var(--color-accent-light);
+  --color-chart-line-end:   var(--color-accent-deep);
+  --color-chart-fill-top: rgba(255,122,26,.22);
+  --color-chart-fill-end: rgba(255,217,194,0);
+  --color-chart-grid:     rgba(26,26,26,.06);
+  --color-ring-track:     var(--color-bone);
+  --color-ring-1:         var(--color-peach);
+  --color-ring-2:         var(--color-accent-light);
+  --color-ring-3:         var(--color-accent-deep);
+  --color-ring-glow-opacity: .45;
+
+  --color-backdrop:     rgba(26,26,26,.28);
+  --color-input-bg:     var(--color-bone);
+
+  /* verlopen */
+  --gradient-primary: linear-gradient(135deg, var(--color-accent-light), var(--color-accent) 55%, var(--color-accent-deep));
+  --gradient-hero:    linear-gradient(135deg, var(--color-peach) 0%, var(--color-accent-light) 45%, var(--color-accent) 100%);
+  --gradient-subtle:  linear-gradient(145deg, rgba(255,217,194,.18) 0%, rgba(255,122,26,.30) 100%);
+
+  /* sfeerelement: zachte oranje gloed (component Orb) */
+  --orb-background: radial-gradient(circle at 60% 60%, var(--color-accent) 0%, var(--color-accent-light) 30%, var(--color-peach) 55%, rgba(255,217,194,0) 72%);
+  --orb-blur: 28px;
+  --orb-opacity: .85;
+  --orb-grain-display: none;
+  --orb-grain-opacity: 0;
+
+  /* kaarten en glas */
+  --card-bg:      var(--color-surface);
+  --card-border:  1px solid rgba(255,255,255,.9);
+  --card-radius:  24px;
+  --card-padding: 20px;
+  --card-shadow:  0 8px 28px rgba(32,25,18,.045);
+  --glass-bg:     rgba(255,255,255,.58);
+  --glass-border: 1px solid rgba(255,255,255,.72);
+  --glass-blur:   blur(24px) saturate(145%);
+  --glass-shadow: 0 8px 28px rgba(32,25,18,.07);
+  --glass-fallback: rgba(255,255,255,.92);
+
+  /* vormen */
+  --radius-button: 999px;
+  --radius-input:  14px;
+  --radius-pill:   999px;
+  --radius-sheet:  26px;
+  --button-glow:   0 8px 20px -10px var(--color-accent-glow);
+  --press-scale:   .98;
+
+  /* typografie */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --heading-transform: none;
+  --button-transform:  none;
+
+  --type-hero-size: 36px;      --type-hero-xl-size: 64px;
+  --type-greeting-size: 36px;
+  --type-hero-weight: 700;     --type-hero-leading: 1.08;    --type-hero-tracking: -.025em;
+  --type-display-size: 52px;   --type-display-sm-size: 44px;
+  --type-display-weight: 500;  --type-display-leading: 1;    --type-display-tracking: -.02em;
+  --type-h1-size: 30px;        --type-h1-weight: 700;        --type-h1-leading: 1.12;  --type-h1-tracking: -.02em;
+  --type-h2-size: 22px;        --type-h2-lg-size: 28px;
+  --type-h2-weight: 600;       --type-h2-leading: 1.2;       --type-h2-tracking: -.01em;
+  --type-h3-size: 17px;        --type-h3-weight: 600;
+  --type-value-size: 16px;     --type-value-lg-size: 20px;
+  --type-value-weight: 600;    --type-value-leading: 1.25;   --type-value-tracking: -.005em;
+  --type-label-size: 11px;     --type-label-nav-size: 10px;
+  --type-label-weight: 600;    --type-label-strong-weight: 600;
+  --type-label-leading: 1.3;   --type-label-tracking: .12em;
+  --type-brand-size: 13px;     --type-brand-weight: 700;     --type-brand-tracking: .22em;
+  --type-body-size: 16px;      --type-body-sm-size: 13px;
+  --type-body-weight: 400;     --type-body-strong-weight: 600; --type-body-leading: 1.45;
+  --type-button-size: 16px;    --type-button-weight: 600;    --type-button-tracking: 0;
+  --type-unit-size: 16px;      --type-unit-weight: 500;
+  --stepper-value-size: 24px;  --stepper-value-weight: 600;
+  --type-label-loose-leading: 1.5;
+  --chart-axes-display: block;
+  --chart-axis-width: 34px;
+}
+
+/* ══ Thema mono (V7 · Mono) ══════════════════════════════════ */
 :root[data-theme="mono"] {
-  /* basis */
+  color-scheme: dark;
+
   --color-bg:           #0A0B0D;
-  --color-surface:      #141619;              /* menubalk */
-  --color-surface-2:    #26292E;              /* actieve tab in menubalk */
+  --color-surface:      #141619;
+  --color-surface-2:    #26292E;
+  --color-surface-3:    rgba(255,255,255,.04);
   --color-line:         rgba(255,255,255,.07);
   --color-line-strong:  rgba(255,255,255,.16);
-
-  /* tekst */
   --color-text:         #F4F6F8;
   --color-text-muted:   rgba(244,246,248,.5);
   --color-text-on-accent: #0A0B0D;
+  --color-success:      #8FBF9A;
+  --color-danger:       #F07167;
 
-  /* accent (één kleur, overal hetzelfde token) */
   --color-accent:       #F76926;
   --color-accent-light: #FF8A4C;
   --color-accent-deep:  #D9480F;
+  --color-accent-soft:  rgba(247,105,38,.35);
   --color-accent-glow:  rgba(247,105,38,.25);
+  --color-accent-tint:  rgba(247,105,38,.12);
 
-  /* grijstinten voor grafieken en bol */
-  --gray-100: #FFFFFF;
-  --gray-200: #D5D8DC;
-  --gray-400: #9AA0A6;
-  --gray-500: #7C8188;
-  --gray-600: #5A5F66;
-  --gray-800: #2A2D32;
+  --gray-100: #FFFFFF; --gray-200: #D5D8DC; --gray-400: #9AA0A6;
+  --gray-500: #7C8188; --gray-600: #5A5F66; --gray-800: #2A2D32;
 
-  /* afgeleide kleuren (alleen hier mengen) */
-  --color-dot-off:        rgba(255,255,255,.14);  /* niet getraind */
-  --color-bar:            rgba(255,255,255,.55);  /* RestBars rest */
+  --color-dot-off:        rgba(255,255,255,.14);
+  --color-bar:            rgba(255,255,255,.55);
+  --color-minibar:        var(--gray-600);
+  --color-chart-line-start: var(--gray-600);
+  --color-chart-line-end:   var(--gray-100);
   --color-chart-fill-top: rgba(255,255,255,.16);
   --color-chart-fill-end: rgba(255,255,255,0);
-  --color-minibar:        var(--gray-600);
+  --color-chart-grid:     transparent;
+  --color-ring-track:     rgba(255,255,255,.07);
+  --color-ring-1:         var(--gray-100);
+  --color-ring-2:         var(--gray-400);
+  --color-ring-3:         var(--gray-800);
   --color-ring-glow-opacity: .35;
-  --orb-grain-opacity:    .5;
 
   --color-backdrop:     rgba(0,0,0,.6);
   --color-input-bg:     transparent;
 
-  /* alleen voor de accent-test op /dev */
-  --color-accent-test:  #3D7BFF;
+  --gradient-primary: linear-gradient(135deg, var(--color-accent-light), var(--color-accent) 55%, var(--color-accent-deep));
+  --gradient-hero:    none;
+  --gradient-subtle:  none;
+
+  --orb-background: radial-gradient(circle at 32% 30%, var(--gray-100) 0%, var(--gray-200) 16%, var(--gray-500) 42%, var(--gray-800) 60%, transparent 72%);
+  --orb-blur: 0px;
+  --orb-opacity: 1;
+  --orb-grain-display: block;
+  --orb-grain-opacity: .5;
+
+  --card-bg:      transparent;
+  --card-border:  0 solid transparent;
+  --card-radius:  0;
+  --card-padding: 0;
+  --card-shadow:  none;
+  --glass-bg:     var(--color-surface);
+  --glass-border: 1px solid var(--color-line);
+  --glass-blur:   none;
+  --glass-shadow: none;
+  --glass-fallback: var(--color-surface);
+
+  --radius-button: 12px;
+  --radius-input:  0;
+  --radius-pill:   28px;
+  --radius-sheet:  28px;
+  --button-glow:   0 6px 18px -8px var(--color-accent-glow);
+  --press-scale:   .98;
+
+  --font-sans: 'Outfit Variable', 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  --heading-transform: uppercase;
+  --button-transform:  uppercase;
+
+  --type-hero-size: 84px;      --type-hero-xl-size: 140px;
+  --type-greeting-size: 44px;
+  --type-hero-weight: 900;     --type-hero-leading: .86;     --type-hero-tracking: -.04em;
+  --type-display-size: 88px;   --type-display-sm-size: 76px;
+  --type-display-weight: 900;  --type-display-leading: .9;   --type-display-tracking: -.04em;
+  --type-h1-size: 40px;        --type-h1-weight: 800;        --type-h1-leading: 1;     --type-h1-tracking: -.02em;
+  --type-h2-size: 36px;        --type-h2-lg-size: 40px;
+  --type-h2-weight: 800;       --type-h2-leading: 1;         --type-h2-tracking: -.03em;
+  --type-h3-size: 18px;        --type-h3-weight: 800;
+  --type-value-size: 18px;     --type-value-lg-size: 22px;
+  --type-value-weight: 800;    --type-value-leading: 1.1;    --type-value-tracking: -.01em;
+  --type-label-size: 11px;     --type-label-nav-size: 10px;
+  --type-label-weight: 600;    --type-label-strong-weight: 700;
+  --type-label-leading: 1.4;   --type-label-tracking: .18em;
+  --type-brand-size: 13px;     --type-brand-weight: 900;     --type-brand-tracking: .24em;
+  --type-body-size: 16px;      --type-body-sm-size: 15px;
+  --type-body-weight: 400;     --type-body-strong-weight: 700; --type-body-leading: 1.35;
+  --type-button-size: 15px;    --type-button-weight: 800;    --type-button-tracking: .14em;
+  --type-unit-size: 18px;      --type-unit-weight: 700;
+  --stepper-value-size: 26px;  --stepper-value-weight: 800;
+  --type-label-loose-leading: 1.65;
+  --chart-axes-display: none;
+  --chart-axis-width: 0px;
 }
 
 /*
- * Licht, diep en gloed worden afgeleid van --color-accent, zodat één
- * variabele aanpassen overal het accent verandert. Bij #F76926 komen
- * ze uit op (vrijwel) de brandbook-waarden #FF8A4C / #D9480F / 25%.
+ * Licht, diep, gloed en tint volgen --color-accent, zodat één variabele
+ * aanpassen overal het accent verandert (ook knopverloop en gloed).
  */
 @supports (color: oklch(from red l c h)) {
-  :root[data-theme="mono"] {
+  :root[data-theme] {
     --color-accent-light: oklch(from var(--color-accent) calc(l + .065) calc(c - .02) calc(h + 5));
-    --color-accent-deep:  oklch(from var(--color-accent) calc(l - .075) c calc(h - 5));
+    --color-accent-deep:  oklch(from var(--color-accent) calc(l - .06) c calc(h - 5));
     --color-accent-glow:  oklch(from var(--color-accent) l c h / .25);
+    --color-accent-tint:  oklch(from var(--color-accent) l c h / .12);
   }
 }
 
-/* ── Typografie ─────────────────────────────────────────────── */
+/* ══ Gedeeld (beide thema's) ═════════════════════════════════ */
 :root {
-  --font-sans: 'Outfit Variable', 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  --color-accent-test: #3D7BFF;   /* alleen voor de accent-test op /dev */
 
-  /* hero: PUSH DAY, −2 */
-  --type-hero-size: 84px;
-  --type-hero-xl-size: 140px;
-  --type-hero-weight: 900;
-  --type-hero-leading: .86;
-  --type-hero-tracking: -.04em;
+  --type-input-size: 16px;        /* minimaal 16 px, anders zoomt iOS in */
+  --type-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* display: 1:48, 101,5 */
-  --type-display-size: 88px;
-  --type-display-sm-size: 76px;
-  --type-display-weight: 900;
-  --type-display-leading: .9;
-  --type-display-tracking: -.04em;
-
-  /* h1: PROGRESSIE, BENCH PRESS */
-  --type-h1-size: 40px;
-  --type-h1-weight: 800;
-  --type-h1-leading: 1;
-  --type-h1-tracking: -.02em;
-
-  /* h2: 18.240, DINSDAGAVOND */
-  --type-h2-size: 36px;
-  --type-h2-lg-size: 40px;
-  --type-h2-weight: 800;
-  --type-h2-leading: 1;
-  --type-h2-tracking: -.03em;
-
-  /* value: 85 × 5, 82,5 KG */
-  --type-value-size: 18px;
-  --type-value-lg-size: 22px;
-  --type-value-weight: 800;
-  --type-value-leading: 1.1;
-  --type-value-tracking: -.01em;
-
-  /* label: VANDAAG, KILO, menubalk */
-  --type-label-size: 11px;
-  --type-label-nav-size: 10px;
-  --type-label-weight: 600;
-  --type-label-strong-weight: 700;
-  --type-label-leading: 1.4;
-  --type-label-tracking: .18em;
-
-  /* merknaam SETLOG */
-  --type-brand-size: 13px;
-  --type-brand-weight: 900;
-  --type-brand-tracking: .24em;
-
-  /* body */
-  --type-body-size: 16px;
-  --type-body-sm-size: 15px;
-  --type-body-weight: 400;
-  --type-body-strong-weight: 700;
-  --type-body-leading: 1.35;
-
-  /* invoervelden: minimaal 16 px, anders zoomt iOS in */
-  --type-input-size: 16px;
-
-  /* knoppen */
-  --type-button-size: 15px;
-  --type-button-weight: 800;
-  --type-button-tracking: .14em;
-
-  /* kleine eenheid naast groot getal (KG) */
-  --type-unit-size: 18px;
-  --type-unit-weight: 700;
-}
-
-/* ── Ruimte (stappen van 4) ─────────────────────────────────── */
-:root {
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-7: 28px;
-  --space-8: 32px;
-  --space-9: 36px;
-  --space-10: 40px;
-  --space-11: 44px;
-  --space-12: 48px;
-  --space-13: 52px;
-  --space-14: 56px;
-  --space-15: 60px;
-  --space-16: 64px;
-  --space-20: 80px;
-  --space-24: 96px;
+  /* ruimte (stappen van 4) */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-7: 28px; --space-8: 32px;
+  --space-9: 36px; --space-10: 40px; --space-11: 44px; --space-12: 48px;
+  --space-13: 52px; --space-14: 56px; --space-15: 60px; --space-16: 64px;
+  --space-20: 80px; --space-24: 96px;
 
   --screen-margin: var(--space-6);
   --app-max-width: 480px;
   --frame-width: 390px;
   --frame-height: 844px;
-}
 
-/* ── Vormen en maten ────────────────────────────────────────── */
-:root {
   --line-width: 1px;
-  --radius-button: 12px;
-  --radius-pill: 28px;
   --radius-round: 50%;
   --radius-bar: 2px;
+  --radius-small: 8px;
 
   --tap-min: 44px;
   --button-height: 56px;
+  --button-small-height: 40px;
 
-  /* PillNav */
-  --nav-offset-bottom: 28px;
-  --nav-padding: 5px;
-  --nav-tab-height: 44px;
+  /* menubalk */
+  --nav-offset-bottom: 16px;
+  --nav-padding: 6px;
+  --nav-tab-height: 48px;
   --nav-height: calc(var(--nav-tab-height) + 2 * var(--nav-padding) + 2 * var(--line-width));
   --nav-clearance: calc(var(--nav-height) + var(--nav-offset-bottom) + var(--space-6));
+  --nav-icon-size: 24px;
 
-  /* FilterTabs */
   --tab-dot-size: 4px;
   --tab-dot-gap: 6px;
+  --segment-height: 36px;
 
-  /* Stepper */
-  --stepper-button-size: 40px;
-  --stepper-value-size: 26px;
-  --stepper-value-weight: 800;
+  --stepper-button-size: 44px;
 
-  /* WeekDots / DayDots */
   --dot-size: 8px;
   --dot-ring-width: 2px;
   --dot-today-size: 12px;
   --daydot-min: 10px;
   --daydot-max: 22px;
 
-  /* RestBars */
-  --restbar-height: 2px;
+  --progress-height: 6px;
+
+  --restbar-height: 4px;
   --restbar-label-width: 70px;
   --restbar-value-width: 48px;
 
-  /* SetRow */
-  --setrow-index-width: 36px;
-  --setrow-reps-width: 48px;
-  --setrow-height: 41px;
-  --type-label-loose-leading: 1.65;
+  --setrow-index-width: 28px;
+  --setrow-reps-width: 72px;
+  --setrow-height: 44px;
+  --setrow-check-size: 22px;
 
-  /* ValueRow */
-  --valuerow-height: 47px;
+  --valuerow-height: 48px;
+  --listrow-height: 56px;
 
-  /* TimerRing */
-  --timer-size: 216px;
+  --timer-size: 196px;
 
-  /* Grafieken */
-  --chart-height: 160px;
+  --chart-height: 170px;
   --chart-line-width: 2.5px;
   --chart-dot-r: 5px;
   --chart-glow-r: 12px;
-  --chart-end-inset: 38px;
+  --chart-end-inset: 16px;
+  --chart-axis-height: 20px;
   --minibar-width: 10px;
   --minibar-gap: 2.5px;
   --minibar-height: 34px;
+  --barchart-height: 130px;
+  --barchart-gap: 6px;
   --sparkline-width: 92px;
   --sparkline-height: 28px;
   --sparkline-line-width: 1.5px;
   --sparkline-dot-r: 4px;
 
-  /* ListRow */
-  --listrow-height: 60px;
-
-  /* TextArea */
+  --insight-icon-size: 40px;
   --textarea-rows-height: 160px;
-  --type-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  /* Sheet */
   --sheet-max-height: 85dvh;
-  --radius-sheet: 28px;
-
-  /* Swipe tussen oefeningen */
   --swipe-threshold: 56px;
 
-  /* Iconen */
   --icon-size: 20px;
   --icon-stroke: 2px;
 
-  /* Gloed hoofdknop */
-  --button-glow: 0 6px 18px -8px var(--color-accent-glow);
+  --toggle-width: 51px;
+  --toggle-height: 31px;
+  --toggle-inset: 2px;
+  --color-thumb: #FFFFFF;
 
-  /* Beweging */
+  --heatmap-cell: 14px;
+  --heatmap-gap: 4px;
+
   --duration-fast: 120ms;
-  --duration-base: 200ms;
+  --duration-base: 220ms;
   --duration-slow: 600ms;
   --ease: cubic-bezier(.2,.7,.2,1);
 }

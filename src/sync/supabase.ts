@@ -1,5 +1,5 @@
 /**
- * Supabase: inloggen met een e-mailcode en de Remote voor de sync-motor.
+ * Supabase: inloggen met e-mail + wachtwoord en de Remote voor de sync-motor.
  * supabase-js wordt pas geladen als het nodig is (kleinere start).
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -36,45 +36,65 @@ export async function currentUser(): Promise<SyncUser | null> {
   return u ? { id: u.id, email: u.email ?? '' } : null;
 }
 
-/** Stuurt een inlogcode naar het e-mailadres. */
-export async function sendCode(email: string): Promise<void> {
-  const { error } = await (await getClient()).auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+/** Inloggen met e-mail en wachtwoord (werkt ook in de homescreen-app). */
+export async function signIn(email: string, password: string): Promise<SyncUser> {
+  const { data, error } = await (await getClient()).auth.signInWithPassword({ email, password });
   if (error) throw error;
+  return { id: data.user.id, email: data.user.email ?? email };
 }
 
-export type LoginInput =
-  | { kind: 'code'; code: string }
-  | { kind: 'link'; tokenHash: string; type: 'magiclink' | 'signup' | 'email' };
+/** Account maken. Supabase stuurt een bevestigingsmail; daarna inloggen. */
+export async function signUp(email: string, password: string): Promise<{ needsConfirm: boolean }> {
+  const { data, error } = await (await getClient()).auth.signUp({ email, password, options: { emailRedirectTo: appUrl() } });
+  if (error) throw error;
+  return { needsConfirm: !data.session };
+}
 
 /**
- * Wat de gebruiker plakt: de code uit de mail, of de hele inloglink.
- * Het gratis Supabase-plan stuurt alleen een link; tikken opent Safari
- * (niet de homescreen-app), dus de link kopiëren en hier plakken.
+ * Mail met een link om een (nieuw) wachtwoord in te stellen. De link mag
+ * in Safari openen: daar vraagt de app om het nieuwe wachtwoord.
  */
-export function parseLoginInput(raw: string): LoginInput | null {
-  const s = raw.trim();
-  const digits = s.replace(/\s/g, '');
-  if (/^\d{6,10}$/.test(digits)) return { kind: 'code', code: digits };
-  try {
-    const url = new URL(s);
-    const tokenHash = url.searchParams.get('token') ?? url.searchParams.get('token_hash');
-    if (!tokenHash) return null;
-    const t = url.searchParams.get('type');
-    const type = t === 'signup' || t === 'magiclink' ? t : 'email';
-    return { kind: 'link', tokenHash, type };
-  } catch {
-    return null;
-  }
+export async function sendPasswordMail(email: string): Promise<void> {
+  const { error } = await (await getClient()).auth.resetPasswordForEmail(email, { redirectTo: appUrl() });
+  if (error) throw error;
 }
 
-export async function verifyCode(email: string, input: LoginInput): Promise<SyncUser> {
-  const auth = (await getClient()).auth;
-  const { data, error } = input.kind === 'code'
-    ? await auth.verifyOtp({ email, token: input.code, type: 'email' })
-    : await auth.verifyOtp({ token_hash: input.tokenHash, type: input.type });
+export async function setPassword(password: string): Promise<void> {
+  const { error } = await (await getClient()).auth.updateUser({ password });
   if (error) throw error;
-  const u = data.user!;
-  return { id: u.id, email: u.email ?? email };
+}
+
+/** Adres van de app zelf (zonder #route), voor links in mails. */
+export function appUrl(): string {
+  return location.origin + location.pathname;
+}
+
+const RECOVERY = 'setlog-recovery';
+
+/**
+ * Komt de app binnen via een link uit een mail (#access_token=…)? Dan de
+ * sessie overnemen en naar Profiel. Geeft true bij een wachtwoord-link.
+ */
+export async function handleAuthRedirect(): Promise<void> {
+  const hash = location.hash.replace(/^#/, '');
+  if (!/(^|&)(access_token|error_description)=/.test(hash)) return;
+  const params = new URLSearchParams(hash);
+  const client = await getClient();
+  const access_token = params.get('access_token');
+  const refresh_token = params.get('refresh_token');
+  if (access_token && refresh_token) {
+    await client.auth.setSession({ access_token, refresh_token });
+    if (params.get('type') === 'recovery') sessionStorage.setItem(RECOVERY, '1');
+  }
+  history.replaceState(null, '', `${appUrl()}#/profile`);
+}
+
+/** Na een wachtwoord-link: één keer om een nieuw wachtwoord vragen. */
+export function pendingRecovery(): boolean {
+  return sessionStorage.getItem(RECOVERY) === '1';
+}
+export function clearRecovery(): void {
+  sessionStorage.removeItem(RECOVERY);
 }
 
 export async function signOut(): Promise<void> {

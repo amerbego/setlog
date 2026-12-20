@@ -13,6 +13,9 @@ export const routes = {
   templates: '/templates',
   template: '/templates/:id',
   history: '/history',
+  session: '/history/:id',
+  profile: '/profile',
+  /** Oud adres; toont Profiel. */
   settings: '/settings',
   import: '/import',
   restore: '/restore',

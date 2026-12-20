@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.7.0 · Fase 7: PWA en online (2026-12-20)
+
+- `vite-plugin-pwa`: manifest (Setlog, standalone, crème thema-kleur), service worker die alles offline klaarzet, `base: '/setlog/'`.
+- Iconen (oranje verloop met het S-teken), `apple-touch-icon`, favicon, safe areas, invoervelden van 16 px.
+- `npm run deploy`: tests + build, daarna `dist/` naar de branch `gh-pages` voor GitHub Pages (`https://amerbego.github.io/setlog/`).
+
+## 0.6.0 · Fase 6: analyse en demo-data (2026-12-20)
+
+- `logic/analytics.ts` met tests: rust → reps (buckets, beste, advies), kosten van korte rust, prestatie-index per dagdeel en weekdag, terugval per set, opvallende sets.
+- Analyse-scherm: filters per oefening, grootste bevinding, rust → reps, beste moment, terugval per set, opvallende sets; nette lege staten ("Nog te weinig data …").
+- Demo-data: deterministische generator (Push/Pull/Legs, 6 maanden) in een aparte database, aan/uit in Profiel.
+
+## 0.5.0 · Fase 5: progressie, geschiedenis en nieuw brandbook (2026-12-20)
+
+- Nieuw standaardthema `warm` volgens het brandbook (kaarten, glas, oranje verloop); V7 blijft beschikbaar als `mono`.
+- Nieuwe indeling: Train · Progressie · Geschiedenis · Profiel (iconen). Profiel vervangt Instellingen.
+- Inloggen met e-mail + wachtwoord (wachtwoord instellen via de mail); maximaal één account.
+- Progressie: Kracht (geschat 1RM met grafiek en records), Volume (per week, per spiergroep), Frequentie (per week, consistentie, kalender), inzichten.
+- Geschiedenis: alle trainingen per maand; detail met sets aanpassen/verwijderen en training verwijderen.
+- `logic/e1rm.ts` en `logic/progress.ts` met tests (3 voorbeeldsessies met de hand nagerekend).
+
 ## 0.4.0 · Fase 4: synchronisatie (2026-12-20)
 
 - Supabase-project gekoppeld (`src/config.ts`); SQL voor tabel `records`, row level security en trigger in `supabase/schema.sql`.

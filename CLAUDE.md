@@ -32,7 +32,7 @@ Dit bestand is de bron van waarheid voor Claude Code. Lees het helemaal voordat 
 | Grafieken | Zelf getekende SVG-componenten (geen chartbibliotheek) |
 | CSV | `papaparse` voor import |
 | Tests | `vitest` voor de rekenfuncties (analyse, e1RM, import) |
-| Hosting | GitHub Pages via GitHub Actions (publieke repo `amerbego/setlog`) |
+| Hosting | GitHub Pages vanaf de branch `gh-pages` (`npm run deploy`: tests, build, dist pushen), publieke repo `amerbego/setlog` |
 | Sync | Supabase (gratis plan) met `@supabase/supabase-js` (pas geladen als nodig), inloggen met e-mailcode |
 
 Mapstructuur:
@@ -76,7 +76,7 @@ supabase/schema.sql     tabel records, row level security, trigger (uitvoeren in
     Exercises.tsx       oefeningen beheren
     Templates.tsx       vaste trainingen (push/pull/legs)
     History.tsx         eerdere trainingen
-    Settings.tsx        back-up, import, demo-data
+    Profile.tsx         account (AccountSection.tsx), voorkeuren, beheren, back-up, import, demo-data
     Import.tsx          CSV plakken/kiezen -> voorbeeld -> importeren
     Restore.tsx         back-up kiezen -> samenvoegen of vervangen
   components/           PrimaryButton, TextButton, FilterTabs, PillNav, ValueRow,
@@ -204,7 +204,7 @@ Import-scherm (Instellingen → Data importeren):
 
 Lokaal eerst: IndexedDB blijft de bron waar de app uit leest en naar schrijft. Supabase is de gedeelde kopie tussen apparaten.
 
-- **Inloggen**: één keer per apparaat met een 6-cijferige code uit de e-mail (Supabase Auth OTP, geen wachtwoord). Geen inloglink: een homescreen-app op iOS heeft eigen opslag, los van Safari, dus een link uit de mail komt niet in de app aan. Het gratis plan staat geen eigen e-mailsjabloon toe (alleen met eigen SMTP), dus de standaardmail bevat een link: de gebruiker kopieert die en plakt hem in de app, die de `token` eruit haalt en `verifyOtp({ token_hash })` doet. Het invoerveld accepteert zowel een code (6 cijfers, `mailer_otp_length`) als zo'n link, zodat een sjabloon met `{{ .Token }}` later zonder codewijziging werkt. Zonder inloggen werkt de app gewoon lokaal; synchroniseren staat dan uit.
+- **Inloggen**: e-mail + wachtwoord (Supabase Auth), één keer per apparaat, in Profiel → Account. Een code of inloglink werkt niet: het gratis plan staat geen eigen e-mailsjabloon toe, en een link uit de mail komt op iOS in Safari aan en niet in de homescreen-app. Wachtwoord instellen of vergeten: `resetPasswordForEmail`; de link opent de app in Safari (`handleAuthRedirect` in `sync/supabase.ts` leest `#access_token…&type=recovery`) en vraagt een nieuw wachtwoord. Daarna log je in de homescreen-app in met e-mail + wachtwoord. E-mailbevestiging staat aan. Een trigger (`setlog_private.only_one_account` op `auth.users`) staat maar één account toe. Zonder inloggen werkt de app gewoon lokaal; synchroniseren staat dan uit, ook in de demo-modus.
 - **Eén tabel** `records` in Supabase: `user_id`, `kind` (exercises/templates/sessions/sets), `id`, `data` (jsonb met het hele record), `updated_at`, `deleted`, `server_updated_at`. Nieuwe velden in de app vragen zo geen databasewijziging. Row level security: een gebruiker ziet en schrijft alleen eigen rijen. De publieke (publishable) sleutel staat in de code; dat is zo bedoeld.
 - **Wijzigingen bijhouden**: elk record krijgt `updatedAt` (ISO), `deleted` (tombstone) en `dirty: 1` zolang het nog niet gepusht is (index `byDirty`). Alle schrijfacties gaan via `stamp()`/`tombstone()` in `db/repo.ts`; lijsten filteren verwijderde records. IndexedDB versie 3; de migratie markeert bestaande data zodat de eerste sync alles meeneemt.
 - **Sync-ronde** (`src/sync/engine.ts`, planner in `src/sync/index.ts`): bij openen, terugkomen in en weggaan uit de app, online komen, elke 5 minuten en na KLAAR/import/terugzetten/wissen. Eerst dirty records pushen (upsert), dan rijen met `server_updated_at` na de vorige ronde ophalen (met 5 s overlap). Conflict: nieuwste `updatedAt` wint, per record; de server-trigger negeert een oudere versie.
@@ -215,7 +215,13 @@ Lokaal eerst: IndexedDB blijft de bron waar de app uit leest en naar schrijft. S
 
 ---
 
-## 7. Brandbook (V7 · Mono)
+## 7. Brandbook
+
+**Sinds versie 0.5 is het standaardthema `warm`**, volgens `design/brand-spec.md` en `design/brandbook.png` (crème achtergrond, antraciet tekst, oranje verloop, glas, kaarten, systeemletter, zinnen in gewone hoofdletters). Het V7-ontwerp hieronder leeft voort als thema `mono` (Profiel → Weergave). Beide thema's staan in `tokens.css` met dezelfde tokennamen; structurele verschillen (hoofdletters, kaarten, glas, bol of gloed, grafiekassen) zijn ook tokens (`--heading-transform`, `--card-*`, `--glass-*`, `--orb-*`, `--chart-axes-display`). De tekst hieronder beschrijft het mono-thema.
+
+**Indeling (beide thema's)**: menubalk met vier iconen: Train (`#/`), Progressie (`#/progress`), Geschiedenis (`#/history`), Profiel (`#/profile`). Analyse (`#/analyse`) via de inzichten op Progressie en Home. Beheren (Oefeningen, Trainingen) via Profiel en het startscherm van een training. Demo-data (Profiel → Data) gebruikt een aparte database `setlog-demo`; je eigen data blijft staan. Apparaatvoorkeuren (thema, naam, doel per week, trillen, demo) staan in `localStorage` (`lib/prefs.ts`) en synchroniseren niet.
+
+### 7.0 V7 · Mono (thema `mono`)
 
 ### 7.1 Karakter
 
@@ -427,15 +433,15 @@ Testpagina: `#/dev` toont alle schermen naast `design/` en alle componenten; `#/
 - Inloggen met e-mailcode in Instellingen, sync-ronde (sectie 6a), status "laatste sync".
 - ✅ Klaar als: een training gelogd op apparaat A verschijnt op apparaat B, een verwijderde set verdwijnt op beide, en de app offline gewoon blijft werken.
 
-**Fase 5: Progressie**
+**Fase 5: Progressie** ✅ (0.5)
 - e1RM, volume, records, grafiek, geschiedenis.
 - ✅ Klaar als: de cijfers kloppen met handmatige berekening op 3 voorbeeldsessies (tests).
 
-**Fase 6: Analyse**
+**Fase 6: Analyse** ✅ (0.6)
 - Alle rekenregels uit sectie 4 met tests, Analyse-scherm, inzichtregel op Home.
 - ✅ Klaar als: met te weinig data overal nette lege staten, met demo-data zinnige conclusies.
 
-**Fase 7: PWA en online**
+**Fase 7: PWA en online** ✅ (0.7: `npm run deploy` zet de build op `gh-pages`; een Actions-workflow vraagt een token met `workflow`-rechten)
 - Manifest (naam Setlog, `display: standalone`, `theme_color` en `background_color` = `--color-bg`), iconen (zwart met witte S en oranje punt), `apple-touch-icon`, service worker voor offline.
 - Safe areas (`env(safe-area-inset-*)`), invoervelden ≥ 16 px (geen zoom op iOS).
 - GitHub Actions workflow naar GitHub Pages; `base` in de Vite-config op de repo-naam.

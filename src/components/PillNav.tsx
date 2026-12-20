@@ -1,13 +1,14 @@
 import { href } from '../router/router';
+import { Icon, type IconName } from './Icon';
 
-export type NavItem = { path: string; label: string };
+export type NavItem = { path: string; label: string; icon: IconName };
 
 type Props = { items: NavItem[]; active: string; ariaLabel: string };
 
-/** Zwevende menubalk onderaan. */
+/** Zwevende glazen pil onderaan met vier iconen; actief = wit vlak + accent. */
 export function PillNav({ items, active, ariaLabel }: Props) {
   return (
-    <nav class="pill-nav" aria-label={ariaLabel}>
+    <nav class="pill-nav glass" aria-label={ariaLabel}>
       {items.map((item) => {
         const isActive = item.path === active;
         return (
@@ -16,8 +17,10 @@ export function PillNav({ items, active, ariaLabel }: Props) {
             class={`pill-nav__tab ${isActive ? 'is-active' : ''}`}
             href={href(item.path)}
             aria-current={isActive ? 'page' : undefined}
+            aria-label={item.label}
           >
-            {item.label}
+            <Icon name={item.icon} class="pill-nav__icon" />
+            <span class="pill-nav__label">{item.label}</span>
           </a>
         );
       })}

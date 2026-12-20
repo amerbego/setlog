@@ -11,10 +11,12 @@ type Props = {
   onClick?: () => void;
   muted?: boolean;
   chevron?: boolean;
+  /** Rood: verwijderen of wissen. */
+  danger?: boolean;
 };
 
 /** Rij in een lijst: label (+ detail) links, waarde en pijltje rechts, lijn erboven. */
-export function ListRow({ label, detail, value, href, onClick, muted, chevron = true }: Props) {
+export function ListRow({ label, detail, value, href, onClick, muted, chevron = true, danger }: Props) {
   const body = (
     <>
       <span class="list-row__main">
@@ -25,7 +27,8 @@ export function ListRow({ label, detail, value, href, onClick, muted, chevron = 
       {chevron && (href || onClick) ? <Icon name="chevron-right" class="list-row__chevron" /> : null}
     </>
   );
-  if (href) return <a class="list-row" href={href}>{body}</a>;
-  if (onClick) return <button type="button" class="list-row" onClick={onClick}>{body}</button>;
-  return <div class="list-row">{body}</div>;
+  const cls = `list-row ${danger ? 'is-danger' : ''}`;
+  if (href) return <a class={cls} href={href}>{body}</a>;
+  if (onClick) return <button type="button" class={cls} onClick={onClick}>{body}</button>;
+  return <div class={cls}>{body}</div>;
 }

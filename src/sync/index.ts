@@ -5,6 +5,7 @@
  */
 import { config } from '../config';
 import { getActive, getMeta, notifyDataChanged, setMeta } from '../db/repo';
+import { isDemoDatabase } from '../db/schema';
 import { resetSyncState, syncOnce } from './engine';
 import { currentUser, getClient, hasStoredSession, signOut as supabaseSignOut, supabaseRemote, type SyncUser } from './supabase';
 
@@ -37,6 +38,8 @@ const LAST = 'lastSyncAt';
 const USER = 'syncUserId';
 
 async function run(): Promise<void> {
+  // Demo-data gaat nooit naar de server.
+  if (isDemoDatabase()) return set({ state: 'off' });
   const user = await currentUser();
   if (!user) return set({ state: 'off' });
   const lastSyncAt = await getMeta<string>(LAST);

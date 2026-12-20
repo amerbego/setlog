@@ -1,26 +1,34 @@
-import { InsightRow } from '../components/InsightRow';
+import { Card } from '../components/Card';
+import { Icon } from '../components/Icon';
+import { InsightCard } from '../components/InsightCard';
 import { Orb } from '../components/Orb';
 import { PrimaryButton } from '../components/PrimaryButton';
+import { ProgressBar } from '../components/ProgressBar';
 import { Screen } from '../components/Screen';
-import { WeekDots, type WeekDay } from '../components/WeekDots';
+import { config } from '../config';
 import { getLastBackupAt } from '../db/backup';
 import { getActive, getSession, listExercises, listSessions, listSets, listTemplates } from '../db/repo';
-import { config } from '../config';
-import { backupReminder } from '../logic/backup';
+import type { Exercise, Session, SetEntry, Template } from '../db/schema';
 import { startWorkout } from '../db/workout';
 import { useLoad } from '../hooks/useLoad';
+import { usePrefs } from '../hooks/usePrefs';
 import { t } from '../i18n/nl';
-import { formatDuration, formatInt, formatShortDate } from '../lib/format';
-import { estimateMinutes, nextTemplate, weekDays, weekVolume } from '../logic/train';
+import { formatDuration, formatInt } from '../lib/format';
+import { restInsight } from '../logic/analytics';
+import { backupReminder } from '../logic/backup';
+import { completedSessions } from '../logic/progress';
+import { estimateMinutes, nextTemplate, weekStart, weekVolume } from '../logic/train';
 import { href, navigate, routes } from '../router/router';
+
+export type PlanRow = { day?: string; name: string; done: boolean };
 
 export type HomeData = {
   date: Date;
-  next?: { name: string; exercises: number; minutes?: number };
+  name?: string;
+  next?: { name: string; detail: string };
   /** Er loopt een training: hervatten in plaats van starten. */
   resume?: boolean;
-  weekVolumeKg?: number;
-  week?: WeekDay[];
+  week?: { done: number; target: number; volumeKg: number; rows: PlanRow[] };
   insight?: { restSec: number; reps: number };
   /** Er zijn al gelogde of geïmporteerde trainingen. */
   hasHistory?: boolean;
@@ -29,62 +37,101 @@ export type HomeData = {
   onStart?: () => void;
 };
 
-export function HomeView({ date, next, resume, hasHistory, weekVolumeKg, week, insight, backupDays, onStart }: HomeData) {
-  const insightParts = insight ? t.home.insightRest(formatDuration(insight.restSec), insight.reps) : null;
-  const label = resume ? t.home.resume : next || hasHistory ? t.home.startTraining : t.home.startFirst;
+function greeting(d: Date): string {
+  const h = d.getHours();
+  const g = t.home.greeting;
+  return h < 5 ? g.night : h < 12 ? g.morning : h < 18 ? g.afternoon : g.evening;
+}
+
+export function HomeView({ date, name, next, resume, week, insight, hasHistory, backupDays, onStart }: HomeData) {
   return (
-    <Screen nav={routes.home}>
-      <Orb size={248} top={70} right={-68} />
-      <header class="row home__top">
+    <Screen nav={routes.home} class="home">
+      <Orb size={340} top={-90} right={-150} />
+      <header class="home__top">
         <span class="t-brand">{t.app.name}</span>
-        <span class="t-label t-label-strong c-muted">{formatShortDate(date)}</span>
+        <a class="icon-button icon-button--glass" href={href(routes.train)} aria-label={t.home.chooseWorkout}>
+          <Icon name="plus" />
+        </a>
       </header>
 
+      <h1 class="t-hero home__greeting">
+        {greeting(date)}{name ? ',' : '.'}
+        {name ? <><br />{name}.</> : null}
+      </h1>
+
       {next ? (
-        <section class="home__today">
-          <p class="t-label t-label-strong">{resume ? t.home.busy : t.home.today}</p>
-          <h1 class="t-hero home__hero">{next.name}</h1>
-          {next.exercises > 0 ? (
-            <p class="t-body c-muted home__meta">{t.home.meta(next.exercises, next.minutes)}</p>
-          ) : null}
-        </section>
+        <a
+          class="card card--hero glass home__hero"
+          href={href(routes.train)}
+          onClick={(e) => { if (onStart) { e.preventDefault(); onStart(); } }}
+        >
+          <span class="home__hero-text">
+            <span class="t-label c-muted">{resume ? t.home.busy : t.home.next}</span>
+            <span class="t-h1">{next.name}</span>
+            <span class="t-body-sm c-muted">{next.detail}</span>
+          </span>
+          <span class="home__go" aria-hidden="true"><Icon name="arrow-right" /></span>
+          <span class="sr-only">{resume ? t.home.resume : t.home.startNow(next.name)}</span>
+        </a>
       ) : (
-        <section class="home__today">
+        <Card class="home__hero home__empty">
           <p class="t-body">{hasHistory ? t.home.noTemplates : t.home.empty}</p>
-        </section>
+          <div class="mt-4">
+            <PrimaryButton label={hasHistory ? t.home.chooseWorkout : t.home.startFirst} href={href(routes.train)} />
+          </div>
+        </Card>
       )}
 
-      {weekVolumeKg != null && week ? (
-        <section class="home__week">
-          <div class="row">
-            <p class="t-h2 t-h2-lg">{formatInt(weekVolumeKg)}<span class="t-unit">{t.units.kg}</span></p>
-            <p class="t-label t-label-strong c-muted">{t.home.thisWeek}</p>
+      {week ? (
+        <Card class="home__week">
+          <div class="card-head">
+            <h2 class="t-h3">{t.home.thisWeek}</h2>
+            <span class="t-body-sm c-muted">{t.home.sessionsOf(week.done, week.target)}</span>
           </div>
-          <div class="home__dots"><WeekDots days={week} /></div>
-        </section>
+          <div class="mt-3"><ProgressBar value={week.done} max={week.target} ariaLabel={t.home.sessionsOf(week.done, week.target)} /></div>
+          {week.rows.length ? (
+            <ul class="plan mt-3">
+              {week.rows.map((r, i) => (
+                <li key={i} class={`plan__row ${r.done ? 'is-done' : ''}`}>
+                  <span class="plan__day t-body-sm">{r.day ?? ''}</span>
+                  <span class="plan__name t-body">{r.name}</span>
+                  <span class={`set-row__check ${r.done ? 'is-done' : ''}`} aria-label={r.done ? t.home.done : t.home.planned}>
+                    {r.done ? <Icon name="check" /> : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {week.volumeKg > 0 ? <p class="t-body-sm c-muted mt-3">{t.home.volumeLine(formatInt(week.volumeKg))}</p> : null}
+        </Card>
       ) : null}
 
       {backupDays !== undefined ? (
         <div class="home__insight">
-          <InsightRow href={href(routes.settings)} ariaLabel={t.backup.toSettings}>
-            {backupDays === null ? t.backup.reminderNever : t.backup.reminder(backupDays)}
-          </InsightRow>
+          <InsightCard
+            icon="arrow-up-right"
+            sentence
+            value={backupDays === null ? t.backup.reminderNever : t.backup.reminder(backupDays)}
+            caption={t.settings.backup}
+            href={href(routes.profile)}
+          />
         </div>
-      ) : insightParts ? (
+      ) : insight ? (
         <div class="home__insight">
-          <InsightRow href={href(routes.analyse)} ariaLabel={t.home.toAnalyse}>
-            {insightParts[0]}<strong>{insightParts[1]}</strong>{insightParts[2]}
-          </InsightRow>
+          <InsightCard
+            icon="trend-up"
+            sentence
+            value={t.home.insightRest(formatDuration(insight.restSec), insight.reps).join('')}
+            caption={t.progress.toAnalyseCaption}
+            href={href(routes.analyse)}
+          />
         </div>
       ) : null}
-
-      {next ? null : <div class="spacer" />}
-      <div class="home__action">
-        {onStart ? <PrimaryButton label={label} onClick={onStart} /> : <PrimaryButton label={label} href={href(routes.train)} />}
-      </div>
     </Screen>
   );
 }
+
+/* ── Data ─────────────────────────────────────────────────── */
 
 async function load() {
   const [active, templates, sessions, sets, exercises, lastBackupAt] = await Promise.all([
@@ -94,20 +141,51 @@ async function load() {
   return { active, activeSession, templates, sessions, sets, exercises, lastBackupAt };
 }
 
+/** Spiergroepen van een training, of het aantal oefeningen en minuten. */
+function templateDetail(tpl: Template, exercises: Exercise[]): string {
+  const byId = new Map(exercises.map((e) => [e.id, e]));
+  const groups = [...new Set(tpl.items.map((i) => byId.get(i.exerciseId)?.muscleGroup?.trim()).filter(Boolean))];
+  if (groups.length) return groups.slice(0, 3).join(' / ');
+  return t.home.meta(tpl.items.length, estimateMinutes(tpl, exercises) || undefined);
+}
+
+/** Deze week: gedane trainingen (dag + naam) en de geplande rest uit het schema. */
+export function weekPlan(templates: Template[], sessions: Session[], sets: SetEntry[], now: Date, target: number) {
+  const start = weekStart(now).getTime();
+  const done = completedSessions(sessions, sets)
+    .filter((s) => Date.parse(s.startedAt) >= start)
+    .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+  const rows: PlanRow[] = done.map((s) => ({
+    day: t.days.shortName[(new Date(s.startedAt).getDay() + 6) % 7],
+    name: s.name,
+    done: true,
+  }));
+  const ordered = [...templates].sort((a, b) => a.order - b.order);
+  const first = nextTemplate(templates, sessions);
+  if (first && ordered.length) {
+    const i0 = ordered.findIndex((x) => x.id === first.id);
+    for (let k = 0; k < Math.max(0, target - done.length); k++) {
+      rows.push({ name: ordered[(i0 + k) % ordered.length].name, done: false });
+    }
+  }
+  return { done: done.length, rows };
+}
+
 export function Home() {
   const [data] = useLoad(load);
+  const prefs = usePrefs();
   const now = new Date();
-  if (!data) return <HomeView date={now} />;
+  if (!data) return <HomeView date={now} name={prefs.name} />;
 
   const { active, activeSession, templates, sessions, sets, exercises, lastBackupAt } = data;
   const tpl = nextTemplate(templates, sessions);
-  const hasHistory = sessions.some((s) => s.endedAt);
+  const hasHistory = completedSessions(sessions, sets).length > 0;
 
   let next: HomeData['next'];
   if (activeSession && active) {
-    next = { name: activeSession.name, exercises: active.exerciseIds.length };
+    next = { name: activeSession.name, detail: t.home.meta(active.exerciseIds.length) };
   } else if (tpl) {
-    next = { name: tpl.name, exercises: tpl.items.length, minutes: estimateMinutes(tpl, exercises) };
+    next = { name: tpl.name, detail: templateDetail(tpl, exercises) };
   }
 
   const onStart = async () => {
@@ -115,18 +193,19 @@ export function Home() {
     navigate(routes.train);
   };
 
+  const plan = weekPlan(templates, sessions, sets, now, prefs.weeklyTarget);
+  const reminder = backupReminder(lastBackupAt, sets.length > 0, now, config.backupReminderDays);
+
   return (
     <HomeView
       date={now}
+      name={prefs.name}
       next={next}
       resume={!!active}
       hasHistory={hasHistory}
-      weekVolumeKg={hasHistory ? weekVolume(sessions, sets, now) : undefined}
-      week={hasHistory ? weekDays(sessions, sets, now) : undefined}
-      backupDays={(() => {
-        const r = backupReminder(lastBackupAt, sets.length > 0, now, config.backupReminderDays);
-        return r === false ? undefined : r;
-      })()}
+      week={hasHistory || templates.length ? { ...plan, target: prefs.weeklyTarget, volumeKg: weekVolume(sessions, sets, now) } : undefined}
+      insight={restInsight({ sessions, sets }) ?? undefined}
+      backupDays={reminder === false ? undefined : reminder}
       onStart={next ? onStart : undefined}
     />
   );

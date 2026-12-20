@@ -91,6 +91,19 @@ export interface SetlogDB extends DBSchema {
 /* ── Versie en migraties ──────────────────────────────────── */
 
 export const DB_NAME = 'setlog';
+/** Demo-modus gebruikt een eigen database: voorbeelddata raakt nooit echte data. */
+export const DEMO_DB_NAME = 'setlog-demo';
+let dbName = DB_NAME;
+export function useDemoDatabase(on: boolean): void {
+  const next = on ? DEMO_DB_NAME : DB_NAME;
+  if (next === dbName) return;
+  dbName = next;
+  if (dbPromise) void dbPromise.then((db) => db.close());
+  dbPromise = null;
+}
+export function isDemoDatabase(): boolean {
+  return dbName === DEMO_DB_NAME;
+}
 /** Verhoog bij elke schemawijziging en voeg een migratie toe. */
 export const DB_VERSION = 3;
 
@@ -145,7 +158,7 @@ let dbPromise: Promise<Db> | null = null;
 
 export function getDb(): Promise<Db> {
   if (!dbPromise) {
-    dbPromise = openDB<SetlogDB>(DB_NAME, DB_VERSION, {
+    dbPromise = openDB<SetlogDB>(dbName, DB_VERSION, {
       upgrade(db, oldVersion, _newVersion, tx) {
         for (let v = oldVersion; v < DB_VERSION; v++) migrations[v](db, tx);
       },
@@ -161,5 +174,11 @@ export async function resetDbConnection(): Promise<void> {
 }
 
 export function newId(): string {
-  return crypto.randomUUID();
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  // Zonder https (bijv. via het lokale netwerk) bestaat randomUUID niet.
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }

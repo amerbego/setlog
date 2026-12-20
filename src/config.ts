@@ -58,8 +58,25 @@ export const config = {
   /** Stepper: lang indrukken herhaalt. */
   stepperRepeat: { delayMs: 400, intervalMs: 120, fastIntervalMs: 50, fastAfterSteps: 8 },
   /** Thema's (moeten bestaan als :root[data-theme="…"] in tokens.css). */
-  themes: ['mono'] as const,
-  defaultTheme: 'mono' as const,
+  themes: ['warm', 'mono'] as const,
+  defaultTheme: 'warm' as const,
+  /** Weken in de frequentie- en volumegrafiek. */
+  chartWeeks: 12,
+  /** Weken terug voor de prestatie-index (mediaan e1RM). */
+  baselineWeeks: 8,
+  /** Weken voor het kracht-inzicht (+12,8 % over 8 weken). */
+  strengthInsightWeeks: 8,
+  /** Reps die meetellen voor e1RM. */
+  e1rmMinReps: 1,
+  e1rmMaxReps: 12,
+  /** Max verschil in kg om twee sets als "hetzelfde gewicht" te zien. */
+  sameWeightKg: 2.5,
+  /** Opvallende set: afwijking in reps vanaf. */
+  outlierReps: 2,
+  /** Terugval per set: setnummers 1…n. */
+  dropSets: 5,
+  /** Dagdelen voor de tijdstip-analyse: [start, eind) in uren. */
+  dayParts: { morning: [5, 12], afternoon: [12, 17], evening: [17, 23] } as const,
 };
 
 export type Config = typeof config;

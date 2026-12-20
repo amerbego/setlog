@@ -9,7 +9,7 @@ type Props = {
 
 const SIZE = 216;
 const C = SIZE / 2;
-const R = 104;
+const R = 100;
 const LEN = 2 * Math.PI * R;
 
 /** Ring om de rusttimer: dunne achtergrond, verloop-voortgang en gloed. */
@@ -24,9 +24,9 @@ export function TimerRing({ progress, children }: Props) {
       <svg class="timer-ring__svg" viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
         <defs>
           <linearGradient id={grad} x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0" class="stop-white" />
-            <stop offset=".55" class="stop-gray-400" />
-            <stop offset="1" class="stop-gray-800" />
+            <stop offset="0" class="stop-ring-1" />
+            <stop offset=".55" class="stop-ring-2" />
+            <stop offset="1" class="stop-ring-3" />
           </linearGradient>
           <filter id={blur} x="-20%" y="-20%" width="140%" height="140%">
             <feGaussianBlur stdDeviation="5" />

@@ -13,6 +13,7 @@ html {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   font-variant-numeric: tabular-nums;
+  transition: background var(--duration-base) var(--ease);
 }
 
 body { min-height: 100dvh; }
@@ -64,10 +65,14 @@ h1, h2, h3, p { margin: 0; }
 .mt-24 { margin-top: var(--space-24); }
 
 /* ── Typografie ────────────────────────────────────────────── */
-.t-hero, .t-hero-xl, .t-display, .t-display-sm, .t-h1, .t-h2, .t-value, .t-value-lg, .t-label, .t-brand, .t-button {
-  text-transform: uppercase;
+/* Koppen en waarden: hoofdletters of zinsvorm volgens het thema. Labels altijd hoofdletters. */
+.t-hero, .t-hero-xl, .t-display, .t-display-sm, .t-h1, .t-h2, .t-h3, .t-value, .t-value-lg {
+  text-transform: var(--heading-transform);
   font-variant-numeric: tabular-nums;
 }
+.t-label, .t-brand { text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.t-button { text-transform: var(--button-transform); }
+.t-h3 { font-size: var(--type-h3-size); font-weight: var(--type-h3-weight); line-height: var(--type-value-leading); }
 .t-hero    { font-size: var(--type-hero-size);    font-weight: var(--type-hero-weight); line-height: var(--type-hero-leading); letter-spacing: var(--type-hero-tracking); }
 .t-hero-xl { font-size: var(--type-hero-xl-size); font-weight: var(--type-hero-weight); line-height: var(--type-hero-leading); letter-spacing: var(--type-hero-tracking); }
 .t-display    { font-size: var(--type-display-size);    font-weight: var(--type-display-weight); line-height: var(--type-display-leading); letter-spacing: var(--type-display-tracking); }
@@ -86,6 +91,34 @@ h1, h2, h3, p { margin: 0; }
 .t-unit { font-size: var(--type-unit-size); font-weight: var(--type-unit-weight); letter-spacing: 0; color: var(--color-text-muted); margin-left: var(--space-1); }
 
 .c-muted  { color: var(--color-text-muted); }
+.c-danger { color: var(--color-danger); }
+.c-success { color: var(--color-success); }
+
+/* ── Kaarten en glas ───────────────────────────────────────── */
+.card {
+  position: relative;
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  padding: var(--card-padding);
+  box-shadow: var(--card-shadow);
+}
+.card--flush { padding-block: var(--space-1); }
+.card + .card { margin-top: var(--space-3); }
+.glass {
+  background: var(--glass-fallback);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+}
+.section-title { margin-bottom: var(--space-3); }
+.row-center { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .c-accent { color: var(--color-accent); }
 .c-text   { color: var(--color-text); }
 

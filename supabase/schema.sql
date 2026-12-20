@@ -59,3 +59,25 @@ create trigger records_touch
   for each row execute function public.records_touch();
 
 revoke all on function public.records_touch() from public, anon, authenticated;
+
+-- Eén gebruiker: elke volgende aanmelding wordt geweigerd.
+create schema if not exists setlog_private;
+revoke all on schema setlog_private from public, anon, authenticated;
+
+create or replace function setlog_private.only_one_account()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if exists (select 1 from auth.users where id <> new.id) then
+    raise exception 'Setlog heeft al een account' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists setlog_only_one_account on auth.users;
+create trigger setlog_only_one_account
+  before insert on auth.users
+  for each row execute function setlog_private.only_one_account();
