@@ -33,7 +33,8 @@ create policy "records_update_own" on public.records
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 
-revoke all on public.records from anon;
+-- Supabase geeft standaard alle rechten (ook TRUNCATE, dat langs RLS gaat): eerst intrekken.
+revoke all on public.records from anon, authenticated;
 grant select, insert, update on public.records to authenticated;
 
 -- Servertijd bij elke wijziging (voor "ophalen sinds") en nooit een
@@ -56,3 +57,5 @@ drop trigger if exists records_touch on public.records;
 create trigger records_touch
   before insert or update on public.records
   for each row execute function public.records_touch();
+
+revoke all on function public.records_touch() from public, anon, authenticated;
