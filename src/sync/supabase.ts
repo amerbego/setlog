@@ -42,8 +42,36 @@ export async function sendCode(email: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function verifyCode(email: string, token: string): Promise<SyncUser> {
-  const { data, error } = await (await getClient()).auth.verifyOtp({ email, token, type: 'email' });
+export type LoginInput =
+  | { kind: 'code'; code: string }
+  | { kind: 'link'; tokenHash: string; type: 'magiclink' | 'signup' | 'email' };
+
+/**
+ * Wat de gebruiker plakt: de code uit de mail, of de hele inloglink.
+ * Het gratis Supabase-plan stuurt alleen een link; tikken opent Safari
+ * (niet de homescreen-app), dus de link kopiëren en hier plakken.
+ */
+export function parseLoginInput(raw: string): LoginInput | null {
+  const s = raw.trim();
+  const digits = s.replace(/\s/g, '');
+  if (/^\d{6,10}$/.test(digits)) return { kind: 'code', code: digits };
+  try {
+    const url = new URL(s);
+    const tokenHash = url.searchParams.get('token') ?? url.searchParams.get('token_hash');
+    if (!tokenHash) return null;
+    const t = url.searchParams.get('type');
+    const type = t === 'signup' || t === 'magiclink' ? t : 'email';
+    return { kind: 'link', tokenHash, type };
+  } catch {
+    return null;
+  }
+}
+
+export async function verifyCode(email: string, input: LoginInput): Promise<SyncUser> {
+  const auth = (await getClient()).auth;
+  const { data, error } = input.kind === 'code'
+    ? await auth.verifyOtp({ email, token: input.code, type: 'email' })
+    : await auth.verifyOtp({ token_hash: input.tokenHash, type: input.type });
   if (error) throw error;
   const u = data.user!;
   return { id: u.id, email: u.email ?? email };

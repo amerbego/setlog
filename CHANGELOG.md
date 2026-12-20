@@ -7,6 +7,7 @@
 - Sync-motor: dirty records pushen, wijzigingen sinds de vorige ronde ophalen, nieuwste wijziging wint; een lopende training gaat pas na KLAAR mee.
 - Planner: bij openen, terugkomen, weggaan, online komen, elke 5 minuten en na KLAAR/import/terugzetten/wissen. Schermen herladen als er iets binnenkomt.
 - Instellingen → Synchroniseren: inloggen met een 6-cijferige e-mailcode, status (laatste sync, offline, fout), nu synchroniseren, uitloggen.
+- Supabase ingericht (tabel, RLS, trigger; rechten aangescherpt) en getest. Gratis plan: geen eigen e-mailsjabloon, dus inloggen door de link uit de mail te kopiëren en in de app te plakken (code werkt ook).
 - Tests met twee nep-apparaten en een nep-server: overdracht, verwijderen, lopende training, conflicten, migratie.
 
 ## 0.3.0 · Fase 3: import en back-up (2026-12-20)

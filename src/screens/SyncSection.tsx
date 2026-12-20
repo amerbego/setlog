@@ -6,7 +6,7 @@ import { useSyncStatus } from '../hooks/useSyncStatus';
 import { t } from '../i18n/nl';
 import { formatShortDate } from '../lib/format';
 import { afterSignIn, signOut, syncNow } from '../sync';
-import { currentUser, sendCode, verifyCode } from '../sync/supabase';
+import { currentUser, parseLoginInput, sendCode, verifyCode } from '../sync/supabase';
 
 function when(iso: string): string {
   const d = new Date(iso);
@@ -46,10 +46,15 @@ export function SyncSection() {
       );
     }
     return (
-      <form class="stack-3" onSubmit={(e) => { e.preventDefault(); if (code.trim()) attempt(async () => { await verifyCode(sentTo, code.trim()); await afterSignIn(); }); }}>
+      <form class="stack-3" onSubmit={(e) => {
+        e.preventDefault();
+        const input = parseLoginInput(code);
+        if (!input) { setMessage(t.sync.badInput); return; }
+        attempt(async () => { await verifyCode(sentTo, input); await afterSignIn(); });
+      }}>
         <p class="t-body-sm c-muted">{t.sync.codeSent(sentTo)}</p>
         <div class="inline-form">
-          <TextField label={t.sync.code} value={code} onInput={setCode} autoFocus inputMode="numeric" />
+          <TextField label={t.sync.code} value={code} onInput={setCode} autoFocus />
           <TextButton label={t.sync.signIn} submit />
         </div>
         <TextButton label={t.sync.otherEmail} muted onClick={() => { setSentTo(null); setCode(''); }} />
