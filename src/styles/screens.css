@@ -1,0 +1,50 @@
+/* Schermindeling. Alleen tokens. */
+
+.screen__title { padding-top: var(--space-3); }
+
+/* Home */
+.home__today { margin-top: calc(var(--space-24) + var(--space-3)); }
+.home__hero { margin-top: var(--space-4); }
+.home__meta { margin-top: var(--space-5); }
+.home__week { margin-top: var(--space-16); }
+.home__dots { margin-top: var(--space-6); margin-inline: calc(-1 * var(--space-3)); }
+.home__insight { margin-top: var(--space-8); }
+.home__action { margin-top: var(--space-7); }
+
+/* Train */
+.screen > .top-bar { margin-top: calc(-1 * var(--space-4)); }
+.train__title { margin-top: var(--space-6); }
+.train__previous { margin-top: var(--space-2); }
+.train__timer { margin-top: var(--space-7); }
+.train__timer-actions { display: flex; justify-content: center; gap: var(--space-6); margin-top: var(--space-5); }
+.train__sets { margin-top: var(--space-4); }
+.train__steppers {
+  display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+.train__action { padding-top: var(--space-6); }
+.screen:has(.train__action) { padding-bottom: calc(env(safe-area-inset-bottom) + var(--nav-offset-bottom)); }
+
+/* Progress */
+.progress__controls { align-items: center; margin-top: var(--space-4); }
+.progress__exercise { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-min); }
+.progress__chevron { width: var(--space-4); height: var(--space-4); }
+.progress__e1rm-label { margin-top: var(--space-8); }
+.progress__e1rm { margin-top: var(--space-2); }
+.progress__chart { margin-top: var(--space-8); }
+.progress__rows { margin-top: 0; }
+.progress__rows .value-row:last-child { min-height: var(--space-16); }
+
+/* Analyse */
+.analyse__head { align-items: flex-end; }
+.analyse__head .t-label { padding-bottom: var(--space-1); }
+.analyse__filters { margin-top: 0; }
+.analyse__hero { margin-top: var(--space-9); }
+.analyse__hero-label { margin-top: var(--space-5); max-width: 50%; line-height: var(--type-label-loose-leading); }
+.analyse__block { padding-top: var(--space-6); margin-top: var(--space-8); border-top: var(--line-width) solid var(--color-line); }
+.analyse__block--first { border-top: 0; padding-top: 0; margin-top: var(--space-12); }
+.analyse__block-title { margin-bottom: var(--space-4); }
+.analyse__days { margin-top: var(--space-5); margin-inline: calc(-1 * var(--space-3)); }
+.analyse__drop { align-items: center; }
+.analyse__drop-values { margin-top: var(--space-2); }
+.analyse__sep { font-weight: var(--type-body-weight); }

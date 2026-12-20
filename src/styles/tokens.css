@@ -1,0 +1,241 @@
+/*
+ * Setlog design tokens (V7 · Mono).
+ * De ENIGE plek voor kleuren, fonts, groottes, ruimtes en hoeken.
+ * Componenten gebruiken uitsluitend deze variabelen.
+ */
+
+/* ── Thema: kleuren ─────────────────────────────────────────── */
+:root[data-theme="mono"] {
+  /* basis */
+  --color-bg:           #0A0B0D;
+  --color-surface:      #141619;              /* menubalk */
+  --color-surface-2:    #26292E;              /* actieve tab in menubalk */
+  --color-line:         rgba(255,255,255,.07);
+  --color-line-strong:  rgba(255,255,255,.16);
+
+  /* tekst */
+  --color-text:         #F4F6F8;
+  --color-text-muted:   rgba(244,246,248,.5);
+  --color-text-on-accent: #0A0B0D;
+
+  /* accent (één kleur, overal hetzelfde token) */
+  --color-accent:       #F76926;
+  --color-accent-light: #FF8A4C;
+  --color-accent-deep:  #D9480F;
+  --color-accent-glow:  rgba(247,105,38,.25);
+
+  /* grijstinten voor grafieken en bol */
+  --gray-100: #FFFFFF;
+  --gray-200: #D5D8DC;
+  --gray-400: #9AA0A6;
+  --gray-500: #7C8188;
+  --gray-600: #5A5F66;
+  --gray-800: #2A2D32;
+
+  /* afgeleide kleuren (alleen hier mengen) */
+  --color-dot-off:        rgba(255,255,255,.14);  /* niet getraind */
+  --color-bar:            rgba(255,255,255,.55);  /* RestBars rest */
+  --color-chart-fill-top: rgba(255,255,255,.16);
+  --color-chart-fill-end: rgba(255,255,255,0);
+  --color-minibar:        var(--gray-600);
+  --color-ring-glow-opacity: .35;
+  --orb-grain-opacity:    .5;
+
+  /* alleen voor de accent-test op /dev */
+  --color-accent-test:  #3D7BFF;
+}
+
+/*
+ * Licht, diep en gloed worden afgeleid van --color-accent, zodat één
+ * variabele aanpassen overal het accent verandert. Bij #F76926 komen
+ * ze uit op (vrijwel) de brandbook-waarden #FF8A4C / #D9480F / 25%.
+ */
+@supports (color: oklch(from red l c h)) {
+  :root[data-theme="mono"] {
+    --color-accent-light: oklch(from var(--color-accent) calc(l + .065) calc(c - .02) calc(h + 5));
+    --color-accent-deep:  oklch(from var(--color-accent) calc(l - .075) c calc(h - 5));
+    --color-accent-glow:  oklch(from var(--color-accent) l c h / .25);
+  }
+}
+
+/* ── Typografie ─────────────────────────────────────────────── */
+:root {
+  --font-sans: 'Outfit Variable', 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* hero: PUSH DAY, −2 */
+  --type-hero-size: 84px;
+  --type-hero-xl-size: 140px;
+  --type-hero-weight: 900;
+  --type-hero-leading: .86;
+  --type-hero-tracking: -.04em;
+
+  /* display: 1:48, 101,5 */
+  --type-display-size: 88px;
+  --type-display-sm-size: 76px;
+  --type-display-weight: 900;
+  --type-display-leading: .9;
+  --type-display-tracking: -.04em;
+
+  /* h1: PROGRESSIE, BENCH PRESS */
+  --type-h1-size: 40px;
+  --type-h1-weight: 800;
+  --type-h1-leading: 1;
+  --type-h1-tracking: -.02em;
+
+  /* h2: 18.240, DINSDAGAVOND */
+  --type-h2-size: 36px;
+  --type-h2-lg-size: 40px;
+  --type-h2-weight: 800;
+  --type-h2-leading: 1;
+  --type-h2-tracking: -.03em;
+
+  /* value: 85 × 5, 82,5 KG */
+  --type-value-size: 18px;
+  --type-value-lg-size: 22px;
+  --type-value-weight: 800;
+  --type-value-leading: 1.1;
+  --type-value-tracking: -.01em;
+
+  /* label: VANDAAG, KILO, menubalk */
+  --type-label-size: 11px;
+  --type-label-nav-size: 10px;
+  --type-label-weight: 600;
+  --type-label-strong-weight: 700;
+  --type-label-leading: 1.4;
+  --type-label-tracking: .18em;
+
+  /* merknaam SETLOG */
+  --type-brand-size: 13px;
+  --type-brand-weight: 900;
+  --type-brand-tracking: .24em;
+
+  /* body */
+  --type-body-size: 16px;
+  --type-body-sm-size: 15px;
+  --type-body-weight: 400;
+  --type-body-strong-weight: 700;
+  --type-body-leading: 1.35;
+
+  /* knoppen */
+  --type-button-size: 15px;
+  --type-button-weight: 800;
+  --type-button-tracking: .14em;
+
+  /* kleine eenheid naast groot getal (KG) */
+  --type-unit-size: 18px;
+  --type-unit-weight: 700;
+}
+
+/* ── Ruimte (stappen van 4) ─────────────────────────────────── */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-9: 36px;
+  --space-10: 40px;
+  --space-11: 44px;
+  --space-12: 48px;
+  --space-13: 52px;
+  --space-14: 56px;
+  --space-15: 60px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+
+  --screen-margin: var(--space-6);
+  --app-max-width: 480px;
+  --frame-width: 390px;
+  --frame-height: 844px;
+}
+
+/* ── Vormen en maten ────────────────────────────────────────── */
+:root {
+  --line-width: 1px;
+  --radius-button: 12px;
+  --radius-pill: 28px;
+  --radius-round: 50%;
+  --radius-bar: 2px;
+
+  --tap-min: 44px;
+  --button-height: 56px;
+
+  /* PillNav */
+  --nav-offset-bottom: 28px;
+  --nav-padding: 5px;
+  --nav-tab-height: 44px;
+  --nav-height: calc(var(--nav-tab-height) + 2 * var(--nav-padding) + 2 * var(--line-width));
+  --nav-clearance: calc(var(--nav-height) + var(--nav-offset-bottom) + var(--space-6));
+
+  /* FilterTabs */
+  --tab-dot-size: 4px;
+  --tab-dot-gap: 6px;
+
+  /* Stepper */
+  --stepper-button-size: 40px;
+  --stepper-value-size: 26px;
+  --stepper-value-weight: 800;
+
+  /* WeekDots / DayDots */
+  --dot-size: 8px;
+  --dot-ring-width: 2px;
+  --dot-today-size: 12px;
+  --daydot-min: 10px;
+  --daydot-max: 22px;
+
+  /* RestBars */
+  --restbar-height: 2px;
+  --restbar-label-width: 70px;
+  --restbar-value-width: 48px;
+
+  /* SetRow */
+  --setrow-index-width: 36px;
+  --setrow-reps-width: 48px;
+  --setrow-height: 41px;
+  --type-label-loose-leading: 1.65;
+
+  /* ValueRow */
+  --valuerow-height: 47px;
+
+  /* TimerRing */
+  --timer-size: 216px;
+
+  /* Grafieken */
+  --chart-height: 160px;
+  --chart-line-width: 2.5px;
+  --chart-dot-r: 5px;
+  --chart-glow-r: 12px;
+  --chart-end-inset: 38px;
+  --minibar-width: 10px;
+  --minibar-gap: 2.5px;
+  --minibar-height: 34px;
+  --sparkline-width: 92px;
+  --sparkline-height: 28px;
+  --sparkline-line-width: 1.5px;
+  --sparkline-dot-r: 4px;
+
+  /* Iconen */
+  --icon-size: 20px;
+  --icon-stroke: 2px;
+
+  /* Gloed hoofdknop */
+  --button-glow: 0 6px 18px -8px var(--color-accent-glow);
+
+  /* Beweging */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 600ms;
+  --ease: cubic-bezier(.2,.7,.2,1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+}

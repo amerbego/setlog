@@ -1,0 +1,31 @@
+/**
+ * Instelbare getallen. Geen vaste waarden in componenten of logica:
+ * pas ze hier aan (en later deels via Instellingen).
+ */
+export const config = {
+  /** Doel-rust per oefening als standaard (seconden). */
+  defaultRestSec: 150,
+  /** Rust korter dan dit krijgt het accent in de setlijst (seconden). */
+  shortRestSec: 90,
+  /** Grenzen van de rustbuckets (seconden): < 60, 60–119, 120–179, ≥ 180. */
+  restBucketEdgesSec: [60, 120, 180],
+  /** Minimum aantal paren per bucket voor een rust-conclusie. */
+  minPairsPerBucket: 15,
+  /** Minimum aantal sessies per dagdeel of weekdag. */
+  minSessionsPerSlot: 5,
+  /** Stap van de kilo-stepper. */
+  kgStep: 2.5,
+  /** Stap van de reps-stepper. */
+  repsStep: 1,
+  /** Stap van −15 S / +15 S bij de rusttimer (seconden). */
+  timerAdjustSec: 15,
+  /** Doel aantal trainingen per week. */
+  weeklyTarget: 4,
+  /** Stepper: lang indrukken herhaalt. */
+  stepperRepeat: { delayMs: 400, intervalMs: 120, fastIntervalMs: 50, fastAfterSteps: 8 },
+  /** Thema's (moeten bestaan als :root[data-theme="…"] in tokens.css). */
+  themes: ['mono'] as const,
+  defaultTheme: 'mono' as const,
+};
+
+export type Config = typeof config;
