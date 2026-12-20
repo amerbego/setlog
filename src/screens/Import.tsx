@@ -17,6 +17,7 @@ import { formatInt, formatKg } from '../lib/format';
 import { parseCsv, planImport, type ExerciseMapping, type ImportProblem, type ParseResult } from '../logic/import';
 import { normalizeName } from '../logic/train';
 import { href, routes } from '../router/router';
+import { syncNow } from '../sync';
 
 type Existing = { exercises: Exercise[]; sessions: Session[]; hashes: Set<string> };
 type Step =
@@ -110,6 +111,7 @@ function Preview({ parsed, existing, onBack, onDone }: {
     setBusy(true);
     try {
       const r = await applyImport(plan);
+      void syncNow();
       onDone(r.sets, plan.sessions.length);
     } finally {
       setBusy(false);

@@ -26,6 +26,7 @@ import { t } from '../i18n/nl';
 import { formatDuration, formatKg, formatSetIndex } from '../lib/format';
 import { estimateMinutes, prefill, previousSummary, setsOfExercise, timerState } from '../logic/train';
 import { href, navigate, routes } from '../router/router';
+import { syncNow } from '../sync';
 
 /* ── Presentatie ──────────────────────────────────────────── */
 
@@ -274,6 +275,7 @@ function ActiveTrain(props: ActiveProps) {
   const done = async () => {
     if (sets.length === 0 && !confirm(t.train.finishEmpty)) return;
     await finishWorkout(active);
+    void syncNow();
     props.onFinished();
   };
 

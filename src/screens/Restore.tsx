@@ -10,6 +10,7 @@ import { t } from '../i18n/nl';
 import { formatInt, formatShortDate } from '../lib/format';
 import { parseBackup, summarize, type Backup } from '../logic/backup';
 import { href, routes } from '../router/router';
+import { syncNow } from '../sync';
 
 export function Restore() {
   const [backup, setBackup] = useState<Backup | null>(null);
@@ -25,6 +26,7 @@ export function Restore() {
     if (!backup) return;
     if (mode === 'replace' && !confirm(t.restore.replaceConfirm)) return;
     await restoreBackup(backup, mode);
+    void syncNow();
     setDone(true);
   };
 

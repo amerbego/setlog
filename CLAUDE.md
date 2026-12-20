@@ -33,7 +33,7 @@ Dit bestand is de bron van waarheid voor Claude Code. Lees het helemaal voordat 
 | CSV | `papaparse` voor import |
 | Tests | `vitest` voor de rekenfuncties (analyse, e1RM, import) |
 | Hosting | GitHub Pages via GitHub Actions (publieke repo `amerbego/setlog`) |
-| Sync | Supabase (gratis plan) met `@supabase/supabase-js`, inloggen met e-mail-inloglink |
+| Sync | Supabase (gratis plan) met `@supabase/supabase-js` (pas geladen als nodig), inloggen met e-mailcode |
 
 Mapstructuur:
 
@@ -52,6 +52,8 @@ src/
   router/router.ts      eigen hash-router (#/progress), werkt op GitHub Pages
   lib/format.ts         Nederlandse getal- en tijdnotatie (82,5 · 18.240 · 1:48)
   dev/                  testpagina /dev + voorbeelddata (alleen voor /dev)
+  sync/                 engine.ts (push/pull), supabase.ts (inloggen, Remote), index.ts (planner), fakeRemote.ts (tests)
+supabase/schema.sql     tabel records, row level security, trigger (uitvoeren in de SQL Editor)
   db/
     schema.ts           types + IndexedDB setup, versie + migraties
     repo.ts             lezen/schrijven
@@ -202,13 +204,14 @@ Import-scherm (Instellingen → Data importeren):
 
 Lokaal eerst: IndexedDB blijft de bron waar de app uit leest en naar schrijft. Supabase is de gedeelde kopie tussen apparaten.
 
-- **Inloggen**: één keer per apparaat met een e-mail-inloglink (Supabase Auth, geen wachtwoord). Zonder inloggen werkt de app gewoon lokaal; synchroniseren staat dan uit.
-- **Tabellen** in Supabase spiegelen de stores: `exercises`, `templates`, `sessions`, `sets`, elk met `user_id`. Row level security: een gebruiker ziet en schrijft alleen eigen rijen. De publieke (anon) sleutel staat in de code; dat is zo bedoeld.
-- **Wijzigingen bijhouden**: elk record krijgt `updatedAt` (ISO) en `deleted` (boolean). Verwijderen = `deleted: true` (tombstone), zodat het ook op andere apparaten verdwijnt. Schema-migratie in IndexedDB versie 2.
-- **Sync-ronde**: bij openen, na KLAAR, na terugkomen in de app en elke paar minuten als er internet is. Eerst lokale wijzigingen sinds de vorige ronde pushen (upsert), dan wijzigingen van de server sinds de vorige ronde ophalen. Conflict: nieuwste `updatedAt` wint (per record).
+- **Inloggen**: één keer per apparaat met een 6-cijferige code uit de e-mail (Supabase Auth OTP, geen wachtwoord). Geen inloglink: een homescreen-app op iOS heeft eigen opslag, los van Safari, dus een link uit de mail komt niet in de app aan. Het e-mailsjabloon "Magic Link" in Supabase moet daarom `{{ .Token }}` tonen. Zonder inloggen werkt de app gewoon lokaal; synchroniseren staat dan uit.
+- **Eén tabel** `records` in Supabase: `user_id`, `kind` (exercises/templates/sessions/sets), `id`, `data` (jsonb met het hele record), `updated_at`, `deleted`, `server_updated_at`. Nieuwe velden in de app vragen zo geen databasewijziging. Row level security: een gebruiker ziet en schrijft alleen eigen rijen. De publieke (publishable) sleutel staat in de code; dat is zo bedoeld.
+- **Wijzigingen bijhouden**: elk record krijgt `updatedAt` (ISO), `deleted` (tombstone) en `dirty: 1` zolang het nog niet gepusht is (index `byDirty`). Alle schrijfacties gaan via `stamp()`/`tombstone()` in `db/repo.ts`; lijsten filteren verwijderde records. IndexedDB versie 3; de migratie markeert bestaande data zodat de eerste sync alles meeneemt.
+- **Sync-ronde** (`src/sync/engine.ts`, planner in `src/sync/index.ts`): bij openen, terugkomen in en weggaan uit de app, online komen, elke 5 minuten en na KLAAR/import/terugzetten/wissen. Eerst dirty records pushen (upsert), dan rijen met `server_updated_at` na de vorige ronde ophalen (met 5 s overlap). Conflict: nieuwste `updatedAt` wint, per record; de server-trigger negeert een oudere versie.
 - **Niet gesynchroniseerd**: de lopende training (`meta.activeWorkout`) en apparaat-instellingen. Pas na KLAAR gaat een training naar de server.
 - Het gratis Supabase-project pauzeert na ongeveer een week zonder gebruik. De app blijft dan lokaal werken en synchroniseert weer zodra het project actief is. Toon in Instellingen de laatste geslaagde sync.
-- Projectgegevens (URL en anon sleutel) in `src/config.ts`; de SQL voor tabellen en policies in `supabase/schema.sql`.
+- Projectgegevens (URL en publishable sleutel) in `src/config.ts`; de SQL voor tabel, policies en trigger in `supabase/schema.sql`.
+- Uitloggen laat de data op het apparaat staan. Inloggen met een ander account markeert alle lokale data opnieuw om te pushen.
 
 ---
 
@@ -420,8 +423,8 @@ Testpagina: `#/dev` toont alle schermen naast `design/` en alle componenten; `#/
 - ✅ Klaar als: `import.csv` van de gebruiker zonder fouten binnenkomt, en back-up → wissen → terugzetten alles terugbrengt.
 
 **Fase 4: Synchronisatie**
-- Supabase-project (gebruiker maakt het aan), tabellen + row level security, IndexedDB versie 2 met `updatedAt`/`deleted`.
-- Inloggen met e-mail-inloglink in Instellingen, sync-ronde (sectie 6a), status "laatste sync".
+- Supabase-project (gebruiker maakt het aan), tabel + row level security, IndexedDB versie 3 met `updatedAt`/`deleted`/`dirty`.
+- Inloggen met e-mailcode in Instellingen, sync-ronde (sectie 6a), status "laatste sync".
 - ✅ Klaar als: een training gelogd op apparaat A verschijnt op apparaat B, een verwijderde set verdwijnt op beide, en de app offline gewoon blijft werken.
 
 **Fase 5: Progressie**

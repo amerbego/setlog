@@ -1,12 +1,13 @@
 import type { ImportPlan } from '../logic/import';
 import { normalizeName } from '../logic/train';
 import { config } from '../config';
+import { stamp } from './repo';
 import { getDb, newId, type Exercise, type Session, type SetEntry } from './schema';
 
 /** Alle import-hashes die al in de database staan. */
 export async function existingImportHashes(): Promise<Set<string>> {
   const sets = await (await getDb()).getAllFromIndex('sets', 'byImportHash');
-  return new Set(sets.map((s) => s.importHash!));
+  return new Set(sets.filter((s) => !s.deleted).map((s) => s.importHash!));
 }
 
 /** Voert een importplan uit in één transactie. Geeft het aantal nieuwe sets terug. */
@@ -18,7 +19,7 @@ export async function applyImport(plan: ImportPlan): Promise<{ sets: number; ses
   const setStore = tx.objectStore('sets');
 
   // Oefeningen: bestaande hergebruiken, nieuwe één keer aanmaken.
-  const all = await exStore.getAll();
+  const all = (await exStore.getAll()).filter((e) => !e.deleted);
   const byNorm = new Map(all.map((e) => [normalizeName(e.name), e]));
   const idFor = new Map<string, string>(); // sleutel uit het bestand → exercise id
   let newExercises = 0;
@@ -27,7 +28,7 @@ export async function applyImport(plan: ImportPlan): Promise<{ sets: number; ses
     if (!ex) {
       if (!plan.rows.some((r) => normalizeName(r.exercise) === m.key)) continue;
       ex = { id: newId(), name: m.targetName, defaultRestSec: config.defaultRestSec, archived: false };
-      await exStore.put(ex);
+      await exStore.put(stamp(ex));
       byNorm.set(normalizeName(ex.name), ex);
       newExercises += 1;
     }
@@ -47,7 +48,7 @@ export async function applyImport(plan: ImportPlan): Promise<{ sets: number; ses
         source: 'import',
         ...(ps.timeUnknown ? { timeUnknown: true } : {}),
       };
-      await sessionStore.put(session);
+      await sessionStore.put(stamp(session));
       sessions += 1;
     }
     for (const r of ps.rows) {
@@ -62,7 +63,7 @@ export async function applyImport(plan: ImportPlan): Promise<{ sets: number; ses
         ...(r.note ? { note: r.note } : {}),
         importHash: r.hash,
       };
-      await setStore.put(set);
+      await setStore.put(stamp(set));
       sets += 1;
     }
   }

@@ -2,22 +2,44 @@ import { config } from '../config';
 import { normalizeName } from '../logic/train';
 import {
   getDb, newId,
-  type ActiveWorkout, type Exercise, type Session, type SetEntry, type Template,
+  type ActiveWorkout, type Exercise, type Session, type SetEntry, type Syncable, type Template,
 } from './schema';
+
+/* ── Synchronisatie-velden ────────────────────────────────── */
+
+/** Markeert een record als gewijzigd: updatedAt = nu, dirty = 1. */
+export function stamp<T extends Syncable>(record: T, now = new Date()): T {
+  return { ...record, updatedAt: now.toISOString(), dirty: 1 };
+}
+
+/** Verwijderd-markering (tombstone). */
+export function tombstone<T extends Syncable>(record: T, now = new Date()): T {
+  return stamp({ ...record, deleted: true }, now);
+}
+
+const alive = <T extends Syncable>(r: T | undefined): r is T => !!r && !r.deleted;
+const live = <T extends Syncable>(list: T[]) => list.filter(alive);
+
+/** Bericht voor schermen: de data is van buitenaf gewijzigd (sync, import). */
+export const DATA_CHANGED = 'setlog:data-changed';
+export function notifyDataChanged(): void {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(DATA_CHANGED));
+}
 
 /* ── Oefeningen ───────────────────────────────────────────── */
 
 export async function listExercises(): Promise<Exercise[]> {
-  const all = await (await getDb()).getAll('exercises');
+  const all = live(await (await getDb()).getAll('exercises'));
   return all.sort((a, b) => a.name.localeCompare(b.name, 'nl'));
 }
 
 export async function getExercise(id: string): Promise<Exercise | undefined> {
-  return (await getDb()).get('exercises', id);
+  const e = await (await getDb()).get('exercises', id);
+  return alive(e) ? e : undefined;
 }
 
 export async function saveExercise(e: Exercise): Promise<void> {
-  await (await getDb()).put('exercises', e);
+  await (await getDb()).put('exercises', stamp(e));
 }
 
 /** Maakt een oefening aan, of geeft de bestaande met dezelfde naam terug. */
@@ -45,16 +67,17 @@ export async function createExercise(name: string, muscleGroup?: string): Promis
 /* ── Trainingen (templates) ───────────────────────────────── */
 
 export async function listTemplates(): Promise<Template[]> {
-  const all = await (await getDb()).getAll('templates');
+  const all = live(await (await getDb()).getAll('templates'));
   return all.sort((a, b) => a.order - b.order);
 }
 
 export async function getTemplate(id: string): Promise<Template | undefined> {
-  return (await getDb()).get('templates', id);
+  const t = await (await getDb()).get('templates', id);
+  return alive(t) ? t : undefined;
 }
 
 export async function saveTemplate(t: Template): Promise<void> {
-  await (await getDb()).put('templates', t);
+  await (await getDb()).put('templates', stamp(t));
 }
 
 export async function createTemplate(name: string): Promise<Template> {
@@ -70,7 +93,9 @@ export async function createTemplate(name: string): Promise<Template> {
 }
 
 export async function deleteTemplate(id: string): Promise<void> {
-  await (await getDb()).delete('templates', id);
+  const db = await getDb();
+  const t = await db.get('templates', id);
+  if (t) await db.put('templates', tombstone(t));
 }
 
 /** Wisselt de volgorde van twee templates (omhoog/omlaag). */
@@ -84,55 +109,60 @@ export async function moveTemplate(id: string, dir: -1 | 1): Promise<void> {
   [a.order, b.order] = [b.order, a.order];
   const db = await getDb();
   const tx = db.transaction('templates', 'readwrite');
-  await Promise.all([tx.store.put(a), tx.store.put(b), tx.done]);
+  await Promise.all([tx.store.put(stamp(a)), tx.store.put(stamp(b)), tx.done]);
 }
 
 /* ── Sessies en sets ──────────────────────────────────────── */
 
 export async function listSessions(): Promise<Session[]> {
-  const all = await (await getDb()).getAllFromIndex('sessions', 'byStartedAt');
+  const all = live(await (await getDb()).getAllFromIndex('sessions', 'byStartedAt'));
   return all.reverse(); // nieuwste eerst
 }
 
 export async function getSession(id: string): Promise<Session | undefined> {
-  return (await getDb()).get('sessions', id);
+  const s = await (await getDb()).get('sessions', id);
+  return alive(s) ? s : undefined;
 }
 
 export async function saveSession(s: Session): Promise<void> {
-  await (await getDb()).put('sessions', s);
+  await (await getDb()).put('sessions', stamp(s));
 }
 
 /** Verwijdert een sessie met al haar sets. */
 export async function deleteSession(id: string): Promise<void> {
   const db = await getDb();
   const tx = db.transaction(['sessions', 'sets'], 'readwrite');
-  const setKeys = await tx.objectStore('sets').index('bySession').getAllKeys(id);
+  const sets = await tx.objectStore('sets').index('bySession').getAll(id);
+  const session = await tx.objectStore('sessions').get(id);
+  const now = new Date();
   await Promise.all([
-    ...setKeys.map((k) => tx.objectStore('sets').delete(k)),
-    tx.objectStore('sessions').delete(id),
+    ...sets.filter(alive).map((s) => tx.objectStore('sets').put(tombstone(s, now))),
+    ...(session ? [tx.objectStore('sessions').put(tombstone(session, now))] : []),
   ]);
   await tx.done;
 }
 
 export async function listSets(): Promise<SetEntry[]> {
-  return (await getDb()).getAll('sets');
+  return live(await (await getDb()).getAll('sets'));
 }
 
 export async function setsForSession(sessionId: string): Promise<SetEntry[]> {
-  const all = await (await getDb()).getAllFromIndex('sets', 'bySession', sessionId);
+  const all = live(await (await getDb()).getAllFromIndex('sets', 'bySession', sessionId));
   return all.sort((a, b) => (a.completedAt ?? '').localeCompare(b.completedAt ?? '') || a.order - b.order);
 }
 
 export async function setsForExercise(exerciseId: string): Promise<SetEntry[]> {
-  return (await getDb()).getAllFromIndex('sets', 'byExercise', exerciseId);
+  return live(await (await getDb()).getAllFromIndex('sets', 'byExercise', exerciseId));
 }
 
 export async function saveSet(s: SetEntry): Promise<void> {
-  await (await getDb()).put('sets', s);
+  await (await getDb()).put('sets', stamp(s));
 }
 
 export async function deleteSet(id: string): Promise<void> {
-  await (await getDb()).delete('sets', id);
+  const db = await getDb();
+  const s = await db.get('sets', id);
+  if (s) await db.put('sets', tombstone(s));
 }
 
 /* ── Meta ─────────────────────────────────────────────────── */

@@ -72,7 +72,9 @@ describe('back-up', () => {
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     await restoreBackup(parsed.backup, 'replace');
-    const sort = <T extends { id: string }>(x: T[]) => [...x].sort((p, q) => p.id.localeCompare(q.id));
+    // Inhoud vergelijken; updatedAt is na terugzetten bewust nieuw (het moet weer synchroniseren).
+    const sort = <T extends { id: string }>(x: T[]) =>
+      JSON.parse(JSON.stringify([...x].sort((p, q) => p.id.localeCompare(q.id)).map(({ updatedAt: _u, ...r }: T & { updatedAt?: string }) => r)));
     const after = await readAll();
     for (const k of ['exercises', 'templates', 'sessions', 'sets'] as const) {
       expect(sort(after[k] as { id: string }[])).toEqual(sort(before[k] as { id: string }[]));

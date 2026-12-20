@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 · Fase 4: synchronisatie (2026-12-20)
+
+- Supabase-project gekoppeld (`src/config.ts`); SQL voor tabel `records`, row level security en trigger in `supabase/schema.sql`.
+- IndexedDB versie 3: `updatedAt`, `deleted` (tombstones) en `dirty` op alle records; migratie markeert bestaande data voor de eerste sync. Verwijderen en wissen worden tombstones.
+- Sync-motor: dirty records pushen, wijzigingen sinds de vorige ronde ophalen, nieuwste wijziging wint; een lopende training gaat pas na KLAAR mee.
+- Planner: bij openen, terugkomen, weggaan, online komen, elke 5 minuten en na KLAAR/import/terugzetten/wissen. Schermen herladen als er iets binnenkomt.
+- Instellingen → Synchroniseren: inloggen met een 6-cijferige e-mailcode, status (laatste sync, offline, fout), nu synchroniseren, uitloggen.
+- Tests met twee nep-apparaten en een nep-server: overdracht, verwijderen, lopende training, conflicten, migratie.
+
 ## 0.3.0 · Fase 3: import en back-up (2026-12-20)
 
 - Plan bijgewerkt: synchronisatie via Supabase wordt fase 4 (CLAUDE.md §6a); Progressie, Analyse en PWA schuiven op.

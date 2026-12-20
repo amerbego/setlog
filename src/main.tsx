@@ -7,7 +7,9 @@ import './styles/screens.css';
 import './dev/dev.css';
 import { App } from './app';
 import { requestPersistentStorage } from './db/persist';
+import { startSync } from './sync';
 
 render(<App />, document.getElementById('app')!);
 
 requestPersistentStorage();
+startSync();

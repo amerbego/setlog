@@ -38,6 +38,17 @@ export const config = {
   importPreviewRows: 10,
   /** Melding op Home als de laatste back-up ouder is dan dit aantal dagen. */
   backupReminderDays: 14,
+  /** Synchronisatie (CLAUDE.md §6a). URL en publieke sleutel mogen in de code staan. */
+  supabase: {
+    url: 'https://xkbzvxyjxlaatnwvdese.supabase.co',
+    publishableKey: 'sb_publishable_u2NY6IbOUj8Pus-uEHvAhg_Zpc0Jyyv',
+  },
+  /** Automatisch synchroniseren zolang de app open is (ms). */
+  syncIntervalMs: 5 * 60 * 1000,
+  /** Bij ophalen een stukje terug in de tijd kijken, voor late commits (ms). */
+  syncOverlapMs: 5000,
+  /** Records per push- of ophaalronde. */
+  syncBatchSize: 500,
   /** Stap van de reps-stepper. */
   repsStep: 1,
   /** Stap van −15 S / +15 S bij de rusttimer (seconden). */

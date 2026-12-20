@@ -2,7 +2,17 @@ import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type St
 
 /* ── Types (zie CLAUDE.md §3) ─────────────────────────────── */
 
-export type Exercise = {
+/** Velden voor synchronisatie (CLAUDE.md §6a). Gezet door repo/stamp, nooit met de hand. */
+export type Syncable = {
+  /** Laatste wijziging (ISO, klok van het apparaat). */
+  updatedAt?: string;
+  /** Verwijderd (tombstone), zodat het ook op andere apparaten verdwijnt. */
+  deleted?: boolean;
+  /** 1 = lokaal gewijzigd en nog niet naar de server. Ontbreekt als het schoon is. */
+  dirty?: 1;
+};
+
+export type Exercise = Syncable & {
   id: string;
   name: string;
   muscleGroup?: string;
@@ -12,7 +22,7 @@ export type Exercise = {
 
 export type TemplateItem = { exerciseId: string; targetSets: number; targetReps: number };
 
-export type Template = {
+export type Template = Syncable & {
   id: string;
   name: string;
   /** Volgorde in het schema (push → pull → legs). */
@@ -20,7 +30,7 @@ export type Template = {
   items: TemplateItem[];
 };
 
-export type Session = {
+export type Session = Syncable & {
   id: string;
   templateId?: string;
   name: string;
@@ -32,7 +42,7 @@ export type Session = {
   timeUnknown?: boolean;
 };
 
-export type SetEntry = {
+export type SetEntry = Syncable & {
   id: string;
   sessionId: string;
   exerciseId: string;
@@ -71,10 +81,10 @@ export type MetaValue = {
 };
 
 export interface SetlogDB extends DBSchema {
-  exercises: { key: string; value: Exercise; indexes: { byName: string } };
-  templates: { key: string; value: Template };
-  sessions: { key: string; value: Session; indexes: { byStartedAt: string } };
-  sets: { key: string; value: SetEntry; indexes: { bySession: string; byExercise: string; byImportHash: string } };
+  exercises: { key: string; value: Exercise; indexes: { byName: string; byDirty: number } };
+  templates: { key: string; value: Template; indexes: { byDirty: number } };
+  sessions: { key: string; value: Session; indexes: { byStartedAt: string; byDirty: number } };
+  sets: { key: string; value: SetEntry; indexes: { bySession: string; byExercise: string; byImportHash: string; byDirty: number } };
   meta: { key: string; value: MetaValue };
 }
 
@@ -82,7 +92,11 @@ export interface SetlogDB extends DBSchema {
 
 export const DB_NAME = 'setlog';
 /** Verhoog bij elke schemawijziging en voeg een migratie toe. */
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
+
+/** Stores die gesynchroniseerd worden. */
+export const SYNC_STORES = ['exercises', 'templates', 'sessions', 'sets'] as const;
+export type SyncStore = (typeof SYNC_STORES)[number];
 
 type Db = IDBPDatabase<SetlogDB>;
 type UpgradeTx = IDBPTransaction<SetlogDB, StoreNames<SetlogDB>[], 'versionchange'>;
@@ -107,6 +121,19 @@ const migrations: ((db: Db, tx: UpgradeTx) => void)[] = [
   // 1 → 2: hash per importregel (dubbel-detectie)
   (_db, tx) => {
     tx.objectStore('sets').createIndex('byImportHash', 'importHash');
+  },
+  // 2 → 3: synchronisatie. Index op dirty; bestaande data markeren zodat de eerste sync alles meeneemt.
+  (_db, tx) => {
+    const now = new Date().toISOString();
+    for (const name of SYNC_STORES) {
+      const store = tx.objectStore(name);
+      store.createIndex('byDirty', 'dirty');
+      store.openCursor().then(async function mark(cursor): Promise<void> {
+        if (!cursor) return;
+        await cursor.update({ ...cursor.value, updatedAt: cursor.value.updatedAt ?? now, dirty: 1 });
+        return mark(await cursor.continue());
+      });
+    }
   },
 ];
 

@@ -9,6 +9,8 @@ import { saveFile } from '../lib/download';
 import { formatShortDate } from '../lib/format';
 import { backupFileName } from '../logic/backup';
 import { href, routes } from '../router/router';
+import { syncNow } from '../sync';
+import { SyncSection } from './SyncSection';
 
 export function Settings() {
   const [lastBackup, reload] = useLoad(getLastBackupAt);
@@ -26,6 +28,7 @@ export function Settings() {
   const wipe = async () => {
     if (!confirm(t.settings.wipeConfirm1) || !confirm(t.settings.wipeConfirm2)) return;
     await wipeAll();
+    void syncNow();
     setMessage(t.settings.wiped);
     reload();
   };
@@ -38,6 +41,8 @@ export function Settings() {
         <ListRow label={t.exercises.title} href={href(routes.exercises)} />
         <ListRow label={t.templates.title} href={href(routes.templates)} />
       </div>
+      <h2 class="t-label t-label-strong c-muted mt-12">{t.sync.title}</h2>
+      <div class="mt-3"><SyncSection /></div>
       <h2 class="t-label t-label-strong c-muted mt-12">{t.settings.data}</h2>
       <div class="mt-3">
         <ListRow
